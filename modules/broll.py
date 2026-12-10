@@ -117,31 +117,41 @@ def place(sugg, words, D, hook_end, proj, vdir, brand=None, log=print, outro=3.2
     used = set(st.get("broll_ishlatilgan", [])[-300:])
     adir = Path(proj) / "assets" / "broll"
     adir.mkdir(parents=True, exist_ok=True)
-    out, last_end = [], hook_end - 1.5  # hook tugagach kamida 0,5 s gapiruvchi ko'rinsin
-    limit = max(1, int((D - outro) / 5))
+    out, last_end = [], -10.0
+    limit = max(1, int((D - outro) / 3.2))   # reference: har ~3-4 s da bitta
     for s in sugg:
         try:
             a = int(s["w"][0] if isinstance(s["w"], (list, tuple)) else s["w"])
             q = str(s.get("query") or "").strip()
-            dur = min(3.2, max(1.8, float(s.get("dur") or 2.5)))
+            dur = min(3.2, max(1.5, float(s.get("dur") or 2.5)))
         except (KeyError, TypeError, ValueError, IndexError):
             continue
         if not q or not (0 <= a < len(words)):
             continue
         t0 = float(words[a]["start"])
-        if t0 < last_end + 2.0 or t0 + dur > D - outro - 0.3 or len(out) >= limit:
+        if t0 < hook_end:              # hook B-roll: kartochka ostida, videoning boshidan
+            t0, dur = 0.0, max(dur, min(3.2, hook_end + 0.3))
+        if t0 < last_end + 1.0 or t0 + dur > D - outro - 0.3 or len(out) >= limit:
             continue
         fn = adir / f"b{len(out)}.mp4"
-        try:
-            vid = fetch(q, dur, fn, vdir, used, brand)
-        except Exception as e:  # noqa: BLE001
-            log(f"  b-roll '{q}': {str(e)[:150]}")
-            continue
+        vid, used_q = None, q
+        for qq in [q] + ([str(s["alt"]).strip()] if s.get("alt") else []):
+            try:
+                vid = fetch(qq, dur, fn, vdir, used, brand)
+            except Exception as e:  # noqa: BLE001
+                log(f"  b-roll '{qq}': {str(e)[:150]}")
+            if vid:
+                used_q = qq
+                break
         if not vid:
             log(f"  b-roll '{q}': mos lavha topilmadi")
             continue
         used.add(vid)
-        out.append({"start": round(t0, 3), "end": round(t0 + dur, 3), "src": f"assets/broll/{fn.name}", "manba": vid, "query": q})
+        item = {"start": round(t0, 3), "end": round(t0 + dur, 3), "src": f"assets/broll/{fn.name}", "manba": vid, "query": used_q}
+        for k in ("title", "subtitle"):
+            if s.get(k):
+                item[k] = str(s[k]).strip()[:40]
+        out.append(item)
         last_end = t0 + dur
     if out:
         ids = [b["manba"] for b in out]

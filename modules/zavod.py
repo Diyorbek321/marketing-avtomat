@@ -135,7 +135,7 @@ Sxema:
     "sections": [{{"at": 12.0, "end": 20.0, "label": "#1"}}],
     "flashes": [12.0],
     "punches": [{{"at": 7.1, "until": 9.0, "scale": 1.14}}],
-    "broll": [{{"w": 23, "query": "student writing exam", "dur": 2.5}}]
+    "broll": [{{"w": 0, "query": "student stressed exam", "alt": "exam", "dur": 2.6}}, {{"w": 23, "query": "student writing exam", "alt": "writing", "dur": 2.5, "title": "BU SIZ UCHUN EMAS"}}]
   }},
   "reklama": {{
     "ranges": [[10, 35], [60, 80]],
@@ -158,14 +158,18 @@ QOIDALAR:
 - note: taxminan har 2-3-iboraga bitta qo'y, ketma-ket ikki iboraga qo'yma. style "tag" = bitta kalit so'z, "serif" = qisqa izoh (5 so'zgacha). "word" = text ichidagi so'z tartibi (0 dan).
 - sections: faqat gapiruvchi punktlarni sanasa (#1, #2...). Aks holda bo'sh ro'yxat. Vaqtlar soniyada.
 - flashes: bo'lim almashganda yoki keskin burilishda (ko'pi bilan har 8 soniyada bitta). punches: urg'u joylarida, 1-2 s, scale 1.12-1.18.
-- broll: video 12 soniyadan uzun bo'lsa HAR DOIM 2-5 ta joy (taxminan har 6-8 soniyada bittasi), bo'sh ro'yxat qaytarma.
-  Gapda ko'rsatsa bo'ladigan narsa tilga olingan joyni tanla (shahar, kitob, imtihon, sayohat, ish, pul, telefon, oila).
-  Bunday narsa bo'lmasa, mavzu muhitini ko'rsat: dars mavzusi bo'lsa "students classroom", "notebook writing close up",
-  "teacher whiteboard", til mamlakati bo'lsa "london street", "seoul city" va hokazo.
+- broll: reference uslubida B-roll video vaqtining TAXMINAN 40-50% ini egallaydi: har 3-4 soniyada bitta, har biri 1.8-3 s.
+  Video 12 soniyadan uzun bo'lsa HAR DOIM kamida (video soniyasi / 4) ta joy ber, bo'sh ro'yxat qaytarma.
+  BIRINCHI B-roll "w": 0 bo'lsin: hook savolini ko'rsatadigan kadr (hook kartochkasi shu kadr ustida turadi).
+  Har biri o'sha paytda AYTILAYOTGAN gapni so'zma-so'z tasvirlasin: "uxlang" -> "man sleeping bed", "pul" -> "counting money hands",
+  "imtihon" -> "student writing exam hall", "xorijda o'qish" -> "university campus students walking".
+  Aniq narsa bo'lmasa, mavzu muhitini ko'rsat: "students classroom", "notebook writing close up", "teacher whiteboard", "seoul city street".
   "w" = o'sha so'z indeksi (lavha shu so'zdan boshlanadi). "query" = stok video saytida qidirish uchun 2-4 ta INGLIZCHA so'z,
-  aniq va ko'rinadigan narsa ("shanghai city night", "student studying library"), mavhum emas ("success", "motivation" EMAS).
-  Hook vaqtida va video oxirgi 4 soniyasida qo'yma. Ketma-ket ikkitasi orasida kamida 4 soniya bo'lsin.
+  aniq va ko'rinadigan narsa, mavhum emas ("success", "motivation" EMAS). "alt" = topilmasa ishlatiladigan sodda zaxira so'rov (1-2 so'z).
+  Video oxirgi 4 soniyasida qo'yma. Ikki B-roll orasida gapiruvchi kamida 1 soniya ko'rinsin.
   Gapiruvchi biror narsani ko'rsatib tushuntirayotgan yoki yuz ifodasi muhim joyni yopma.
+  Videoning eng kuchli jumlasida (bitta, ko'pi bilan ikkita) B-roll ustiga katta yozuv qo'y: "title" = 2-3 so'z KATTA HARFDA ("BULAR SIZ UCHUN EMAS"),
+  "subtitle" ixtiyoriy qisqa izoh. Qolgan B-roll'larda title yo'q.
   Qidiruvga til nomini (english, chinese, korean) va "grammar", "lesson" so'zlarini qo'shma: stok saytlar ularni mamlakat manzarasi deb tushunadi.
 - reklama.ranges: target reklama uchun eng kuchli qism(lar). Jami {admin}-{admax} soniya. Diqqatni darhol tortadigan joydan boshlansin. Video {admax} soniyadan qisqa bo'lsa, butun videoni ol.
 - Matnni o'ylab topma, faqat aytilgan gapni to'g'ri yoz.
@@ -323,7 +327,14 @@ def process(name, clips, cfg, vdir, brand=None, redo=None):
                               capture=True, timeout=3600).strip().splitlines()[-1])
         # outro (3 s) oxirgi gap ustiga tushmasin: oxirgi kadrni 3 s ushlab turamiz
         src0 = os.path.join(reels, "assets/source.mp4"); tmpv = os.path.join(work, "source_pad.mp4")
-        run(["ffmpeg", "-y", "-i", src0, "-vf", "tpad=stop_mode=clone:stop_duration=3.0", "-af", "apad=pad_dur=3.0",
+        # oxiri qora kadr bilan tugasa (fade-out), outro qora fonda qolmasin: qora qismini kesib, oxirgi yorug' kadrni ushlaymiz
+        d0 = dur_of(src0)
+        bd = subprocess.run(["ffmpeg", "-hide_banner", "-ss", f"{max(0, d0 - 2):.2f}", "-i", src0, "-vf", "blackdetect=d=0.05:pix_th=0.12",
+                             "-an", "-f", "null", "-"], capture_output=True, text=True).stderr
+        bs = [float(x) for x in re.findall(r"black_start:([0-9.]+)", bd)]
+        keep = (max(0, d0 - 2) + bs[-1]) if bs and max(0, d0 - 2) + bs[-1] > d0 - 1.5 else None
+        trim = ["-t", f"{keep:.3f}"] if keep else []
+        run(["ffmpeg", "-y"] + trim + ["-i", src0, "-vf", "tpad=stop_mode=clone:stop_duration=3.0", "-af", "apad=pad_dur=3.0",
              "-c:v", "libx264", "-crf", "17", "-preset", "veryfast", "-g", "30", "-c:a", "aac", "-b:a", "192k",
              "-movflags", "+faststart", tmpv])
         shutil.move(tmpv, src0)
