@@ -1,0 +1,6 @@
+# Kod repozitoriysi: ma'lumot, kalit va loglar bu yerga tushmaydi (ular kunlik zaxirada)
+.venv/
+__pycache__/
+*.pyc
+data/
+.DS_Store
