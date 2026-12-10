@@ -214,6 +214,7 @@ async bosh() {
   return `<div class="hero"><div class="eye">${esc(sana)}</div><h1>${salom} 👋</h1>
     <p>${esc(H.brend)} marketingi shu yerdan boshqariladi. Video tashlang, qolganini tizim o'zi qiladi: montaj, subtitr, post matni va reklama qoralamasi.</p>
     <div class="row"><button class="pri" onclick="location.hash='zavod'">Video yuklash</button><button onclick="location.hash='avtovideo'">Animatsion dars yasash</button><button onclick="location.hash='kontent'">Kontent reja</button></div></div>
+  ${(H.ogohlantirishlar || []).map(w => `<a class="card" href="${w.havola}" style="display:flex;gap:12px;align-items:center;margin-bottom:12px;padding:14px 18px;font-weight:600;color:${w.daraja === "xato" ? "#a8352b" : "#8a5507"};background:${w.daraja === "xato" ? "#fbeeec" : "#fdf5e4"};border-color:${w.daraja === "xato" ? "#f0cfca" : "#f0dfb8"}">${w.daraja === "xato" ? "⛔" : "⚠️"} <span style="flex:1">${esc(w.matn)}</span><span>→</span></a>`).join("")}
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
     ${stat(H.tayyor.length, "tayyor video", `<span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></span>`)}
     ${stat(H.tayyor.filter(v => v.holat === "yangi").length, "tekshirish kutmoqda", `<span class="ic" style="background:#fcf1dc;color:#8a5507"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></span>`)}
@@ -421,8 +422,10 @@ async sozlamalar(sub) {
   const z = S.sozlamalar, m = S.maxfiy;
   const set = (ok) => ok ? `<span class="pill ok">✓ kiritilgan</span>` : `<span class="pill">kiritilmagan</span>`;
   const t = sub || "brend";
-  const tabs = [["brend","Brend"],["zavod","Video zavod"],["ai","AI"],["youtube","YouTube"],["meta","Meta reklama"],["kontent","Kontent"],["telegram","Telegram"],["ovoz","Ovoz"]];
+  const tabs = [["brend","Brend"],["zavod","Video zavod"],["ai","AI"],["youtube","YouTube"],["meta","Meta reklama"],["kontent","Kontent"],["telegram","Telegram"],["ovoz","Ovoz"],["zaxira","Zaxira"]];
   const body = {
+  zaxira: `<div id="zxbox" class="muted">Yuklanmoqda…</div>
+    <label>Zaxira papkasi (bo'sh qolsa: iCloud Drive/Marketing-Avtomat-zaxira)</label><input data-k="zaxira.papka" value="${esc((z.zaxira || {}).papka || "")}" placeholder="~/Library/Mobile Documents/com~apple~CloudDocs/Marketing-Avtomat-zaxira">`,
   ovoz: `<div id="ovozbox" class="muted">ElevenLabs'dan ovozlar yuklanmoqda…</div>
     <div><label>ElevenLabs kaliti ${set(m.elevenlabs_key)}</label><input type="password" data-s="elevenlabs_key" placeholder="sk_..." autocomplete="off" style="max-width:480px">
     <div class="hint">Qayerdan olinadi: Qo'llanma 19-bo'lim. Kalit shu Mac'dagi maxfiy faylda saqlanadi.</div></div>`,
@@ -505,6 +508,7 @@ async function render() {
     $("#main").innerHTML = await (pages[p] || pages.bosh)(sub);
     if (p === "zavod") bindDrop();
     if (p === "sozlamalar" && sub === "ovoz") loadOvoz();
+    if (p === "sozlamalar" && sub === "zaxira") loadZaxira();
     if (p === "avtovideo") loadAvVoices();
     if (p === "reklama" && H.ulanishlar.meta) loadInsights();
   } catch (e) { $("#main").innerHTML = `<div class="card"><h2>Xato</h2><p>${esc(e.message)}</p></div>`; }
@@ -752,6 +756,20 @@ async function loadOvoz(fresh) {
     <table><tr><th>Nomi</th><th>Turi</th><th>Til</th><th>Jins</th><th></th></tr>${v.map(x => `<tr><td><b>${esc(x.nom)}</b>${x.tavsif ? `<div class="hint">${esc(x.tavsif)}</div>` : ""}</td><td>${tur[x.tur] || esc(x.tur)}</td><td>${esc(x.til)}</td><td>${esc(x.jins)}</td>
       <td class="num">${x.namuna ? `<button class="sm" onclick="new Audio('${esc(x.namuna)}').play()">▶ namuna</button>` : `<button class="sm" onclick="$('#ovsel').value='${x.id}';$('#ovtxt').scrollIntoView({behavior:'smooth',block:'center'})">sinash</button>`}</td></tr>`).join("")}</table>
     <div class="row" style="margin-top:10px"><button class="sm" onclick="loadOvoz(true)">↻ Ro'yxatni yangilash</button><a class="hint" href="https://elevenlabs.io/app/voice-library" target="_blank">Yangi ovoz qo'shish: ElevenLabs ovozlar kutubxonasi →</a></div><hr style="border:0;border-top:1px solid var(--line);margin:22px 0 4px">`;
+}
+async function loadZaxira() {
+  const d = await api("/api/zaxira"), box = $("#zxbox"); box.className = "";
+  box.innerHTML = `<div class="row between"><div><h2 style="margin:0">Kunlik zaxira</h2><p class="hint">Har kuni soat 03:00 dan keyin o'zi olinadi, oxirgi 14 tasi saqlanadi.
+    Ichida: sozlamalar, holat, kontent rejalar, jurnal, logo va intro/outro, kodning to'liq nusxasi. <b>Maxfiy kalitlar kirmaydi</b>: ular faqat shu Mac'da turadi.</p></div>
+    <div class="row"><button onclick="api('/api/finder/yol',{yol:'${esc(d.papka)}'})">📁 Papkani ochish</button><button class="pri" onclick="zaxiraNow(this)">Hozir zaxira olish</button></div></div>
+    <div class="kv" style="margin-top:8px"><div>Joyi</div><div><code>${esc(d.papka)}</code> ${d.icloud ? `<span class="pill ok">iCloud: Mac buzilsa ham saqlanadi</span>` : `<span class="pill warn">faqat shu Mac'da</span>`}</div>
+    <div>Oxirgi zaxira</div><div>${d.oxirgi ? esc(d.oxirgi.replace("T", " ")) : "hali olinmagan"}</div></div>
+    ${d.fayllar.length ? `<table style="margin-top:14px"><tr><th>Fayl</th><th class="num">Hajm</th></tr>${d.fayllar.map(f => `<tr><td>${esc(f.nom)}</td><td class="num">${f.mb} MB</td></tr>`).join("")}</table>` : ""}`;
+}
+async function zaxiraNow(btn) {
+  btn.disabled = true; btn.textContent = "Olinmoqda…";
+  try { const r = await api("/api/zaxira", {}); const d = await waitTask(r.vazifa); toast(`✅ Zaxira olindi (${d.hajm_mb} MB)`); loadZaxira(); }
+  catch (e) { toast(e.message, true); btn.disabled = false; btn.textContent = "Hozir zaxira olish"; }
 }
 async function ovozTest(btn) {
   const matn = $("#ovtxt").value.trim(); if (!matn) return;

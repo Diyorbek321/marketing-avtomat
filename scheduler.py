@@ -12,7 +12,7 @@ from pathlib import Path
 from core import config, notify
 
 ROOT = Path(__file__).resolve().parent
-from modules import kontent, meta, youtube
+from modules import kontent, meta, youtube, zaxira
 
 RETRY_MIN = 60
 
@@ -90,6 +90,24 @@ def tick(brand=None):
             subprocess.Popen([sys.executable, "-m", "modules.avtovideo", "--avto"] + (["--brand", brand] if brand else []),
                              cwd=str(ROOT), stdout=open(config.brand_dir(brand) / "avtovideo.log", "a"),
                              stderr=subprocess.STDOUT, start_new_session=True)
+
+
+    # 7) kunlik zaxira (iCloud) va ElevenLabs limiti (soatiga bir marta)
+    if zaxira.kerakmi(brand) and now.hour >= 3:
+        try:
+            zaxira.qil(brand)
+        except Exception as e:  # noqa: BLE001
+            config.update_state(lambda s: s.__setitem__("zaxira_oxirgi", now.isoformat(timespec="seconds")), brand)
+            notify.send("Zaxira ❌", f"Kunlik zaxira olinmadi: {str(e)[:200]}", brand)
+    if sec.get("elevenlabs_key"):
+        ob = st.get("ovoz_obuna") or {}
+        if not ob.get("vaqt") or (now - datetime.datetime.fromisoformat(ob["vaqt"])).total_seconds() > 3600:
+            try:
+                from modules import ovoz
+                o = ovoz.obuna(brand); o["vaqt"] = now.isoformat(timespec="seconds")
+                config.update_state(lambda s: s.__setitem__("ovoz_obuna", o), brand)
+            except Exception:  # noqa: BLE001
+                pass
 
 
 def loop(stop: threading.Event, interval=60):

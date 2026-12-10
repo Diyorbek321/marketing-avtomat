@@ -65,6 +65,7 @@ DEFAULTS = {
     "ai_office": {"yoqilgan": False, "port": 8788, "tashqi_manzil": "",
                   "max_kampaniya_budjet": 10, "kunlik_jami_limit": 20},
     "eduly": {"api_url": "https://shanghai-edu.uz"},
+    "zaxira": {"papka": ""},
     "ovoz": {"model": "eleven_v4", "brend": "hjpuCkwX2s5SEEduFxXz", "barqarorlik": 0.5, "oxshashlik": 0.75,
              "tillar": {"en": "", "ru": "", "zh": "", "ko": "", "ar": ""}},
     # Avto-video: sayt va faktlar faylidan suratga olmasdan video. kun: 0=Dushanba ... 4=Juma

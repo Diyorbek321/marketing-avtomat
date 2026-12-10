@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 from core import ai, config, notify  # noqa: E402
-from modules import avtovideo, davinci, eduly, ovoz, tahrir, tasdiq, kontent, meta, youtube  # noqa: E402
+from modules import avtovideo, davinci, eduly, ovoz, tahrir, tasdiq, zaxira, kontent, meta, youtube  # noqa: E402
 import scheduler  # noqa: E402
 
 PORT = int(os.environ.get("MA_PORT", "8787"))
@@ -88,7 +88,8 @@ def overview(brand=None):
         "meta_valyuta": st.get("meta_valyuta"),
         "hisobotlar": sorted((p.name for p in (config.brand_dir(brand) / "hisobotlar").glob("*.md")), reverse=True)[:30],
         "jurnal": tail(config.brand_dir(brand) / "jurnal.log", 40),
-        "zavod_agent": subprocess.run(["launchctl", "list", "uz.shanghai.videozavod"], capture_output=True).returncode == 0,
+        "zavod_agent": (agent := subprocess.run(["launchctl", "list", "uz.shanghai.videozavod"], capture_output=True).returncode == 0),
+        "ogohlantirishlar": zaxira.salomatlik(brand, agent),
     }
 
 
@@ -187,6 +188,12 @@ class H(BaseHTTPRequestHandler):
                     return self._json(tahrir.load((q.get("papka") or [""])[0], brand))
                 except tahrir.TahrirError as e:
                     return self._json({"xato": str(e)}, 404)
+            if p == "/api/zaxira":
+                d = zaxira.papka(brand)
+                files = sorted(d.glob("marketing-zaxira-*.tar.gz"), reverse=True) if d.exists() else []
+                st = config.state(brand)
+                return self._json({"papka": str(d), "icloud": str(d).startswith(str(zaxira.ICLOUD)), "oxirgi": st.get("zaxira_oxirgi"),
+                                   "fayllar": [{"nom": f.name, "mb": round(f.stat().st_size / 1e6, 1)} for f in files]})
             if p == "/api/ovoz":
                 try:
                     return self._json({"sozlama": ovoz.sozlama(brand), "ovozlar": ovoz.royxat(brand, "yangila" in q),
@@ -368,9 +375,11 @@ class H(BaseHTTPRequestHandler):
                 return self._json({"url": f"/ovoz/{f.name}", "belgi": info["belgi"]})
             if p == "/api/davinci":
                 return self._json(run_task(davinci.export, Path(b["papka"]).name, brand=brand))
+            if p == "/api/zaxira":
+                return self._json(run_task(zaxira.qil, brand))
             if p == "/api/finder/yol":
                 target = Path(b["yol"]).resolve()
-                if not str(target).startswith(str(davinci.OUT_ROOT)):
+                if not (str(target).startswith(str(davinci.OUT_ROOT)) or str(target).startswith(str(zaxira.papka(brand).resolve()))):
                     return self._json({"xato": "Ruxsat yo'q"}, 403)
                 subprocess.run(["open", str(target)])
                 return self._json({"ok": True})

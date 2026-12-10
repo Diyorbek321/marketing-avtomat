@@ -509,3 +509,22 @@ Har bir yangi video **"Tekshirish kerak"** holatida tushadi. Video kartasidagi t
 Tasdiqlangan videoni tahrirlasangiz, u qayta "Tekshirish kerak" holatiga o'tadi.
 Bu qoida panel, jadval va AI Office uchun bir xil: AI ham tasdiqlanmagan videoni e'lon qila olmaydi.
 Bosh sahifada tekshirish kutayotgan videolar ro'yxati turadi.
+
+## 22. Zaxira va ogohlantirishlar
+
+**Zaxira** har kuni soat 03:00 dan keyin o'zi olinadi va iCloud Drive → `Marketing-Avtomat-zaxira` papkasiga tushadi. Oxirgi 14 tasi saqlanadi.
+- Ichida: sozlamalar, holat, kontent rejalar, jurnal, logo, intro va outro, kodning to'liq nusxasi (`kod.bundle`).
+- Maxfiy kalitlar zaxiraga **kirmaydi**.
+- Sozlamalar → Zaxira bo'limida "Hozir zaxira olish" tugmasi bor.
+
+**Tiklash** (yangi Mac'da):
+1. `git clone kod.bundle marketing-avtomat`
+2. Arxivdagi `data/` papkasini `marketing-avtomat/data/` ga, `brend/` papkasini `~/video-loyihalar/zavod/brend/` ga ko'chiring.
+3. `ornatish.sh` ni ishga tushiring, so'ng kalitlarni Sozlamalar'da qayta kiriting.
+
+**Ogohlantirishlar** bosh sahifaning tepasida chiqadi:
+- video zavod to'xtagan;
+- diskda joy kam qolgan;
+- zaxira 2 kundan beri olinmagan;
+- ElevenLabs limiti tugayapti;
+- oxirgi 24 soatda montaj xatosi bo'lgan.
