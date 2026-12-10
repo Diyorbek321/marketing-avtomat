@@ -143,6 +143,7 @@ nav::-webkit-scrollbar-thumb{background:#2a2d34;border-color:#111}
   <a href="#avtovideo" data-p="avtovideo"><svg viewBox="0 0 24 24"><path d="M11 3.5 12.9 8 17.5 10 12.9 12 11 16.5 9.1 12 4.5 10 9.1 8z"/><path d="M18.5 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg>Avto-video</a>
   <div class="grp">Tarqatish</div>
   <a href="#youtube" data-p="youtube"><svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10.2 9.4 4.4 2.6-4.4 2.6z"/></svg>YouTube</a>
+  <a href="#telegram" data-p="telegram"><svg viewBox="0 0 24 24"><path d="M21 4 3 11l6 2.5M21 4l-4 16-8-6.5M21 4 9 13.5V19l3-3.3"/></svg>Telegram kanal</a>
   <a href="#reklama" data-p="reklama"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg>Reklama (Meta)</a>
   <a href="#kontent" data-p="kontent"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Kontent reja</a>
   <div class="grp">Tizim</div>
@@ -260,6 +261,7 @@ async zavod() {
         </div>
         <div class="row" style="gap:6px">
           <button class="sm" onclick="ytQueue('${esc(v.papka)}')">▶️ YouTube</button>
+          ${v.telegram?.havola ? `<a class="btn sm" href="${esc(v.telegram.havola)}" target="_blank">✈️ Kanalda</a>` : `<button class="sm" onclick="tgQueue('${esc(v.papka)}')">✈️ Telegram</button>`}
           <button class="sm" onclick="metaDraft('${esc(v.papka)}')">🎯 Reklama qilish</button>
           ${v.manba === "avtovideo" ? "" : `<button class="sm" onclick="davinci('${esc(v.papka)}', this)" title="DaVinci Resolve'da tahrirlash uchun timeline">🎬 DaVinci</button>`}
           <button class="sm" onclick="finder('tayyor','${esc(v.papka)}')">📁</button>
@@ -299,6 +301,26 @@ async youtube() {
     ${u.youtube ? `<div class="row" style="margin-top:12px"><button class="sm" onclick="ytConnect()">Qayta ulash</button></div>` : ""}</div>
    <div class="card"><h2>Jadval</h2><div class="kv"><div>Avto-yuklash</div><div>${S.sozlamalar.youtube.avto ? "✅ yoqilgan" : "❌ o'chiq (har video uchun qo'lda)"}</div><div>Chiqish vaqtlari</div><div>${esc(S.sozlamalar.youtube.vaqtlar.join(", "))}</div><div>Maxfiylik</div><div>${esc(S.sozlamalar.youtube.maxfiylik)}</div></div><a class="btn sm" style="margin-top:12px" href="#sozlamalar/youtube">O'zgartirish</a></div></div>
   <div class="card sec"><h2>Navbat va tarix</h2>${rows ? `<table><tr><th>Vaqt</th><th>Video</th><th>Holat</th><th></th></tr>${rows}</table>` : `<div class="empty">Navbat bo'sh. Video zavoddagi "▶️ YouTube" tugmasini bosing yoki avto-yuklashni yoqing.</div>`}</div>`;
+},
+
+async telegram() {
+  const u = H.ulanishlar, tg = S.sozlamalar.telegram;
+  let ch = "";
+  if (u.telegram_kanal) { try { const c = await api("/api/telegram/kanal", {});
+    ch = `<div class="kv"><div>Kanal</div><div><b>${esc(c.kanal)}</b>${c.username ? ` · <a href="https://t.me/${esc(c.username)}" target="_blank">@${esc(c.username)}</a>` : ""}</div>
+      <div>Obunachilar</div><div>${esc(c.obunachilar ?? "—")}</div><div>Bot</div><div>${esc(c.bot)}</div>
+      <div>Post huquqi</div><div>${c.post_huquqi ? `<span class="pill ok">bor</span>` : `<span class="pill bad">yo'q: kanalda botni admin qiling va "Post joylash" huquqini bering</span>`}</div></div>`;
+  } catch (e) { ch = `<p class="pill bad">${esc(e.message)}</p>`; } }
+  const st = {kutmoqda: "blue", joylanmoqda: "warn", joylandi: "ok", xato: "bad"};
+  const rows = H.telegram_navbat.map(x => `<tr><td>${esc(x.vaqt.replace("T", " "))}</td><td><b>${esc(x.sarlavha)}</b>${x.xato ? `<div class="hint" style="color:var(--bad)">${esc(x.xato)}</div>` : ""}</td>
+    <td><span class="pill ${st[x.holat] || ""}">${esc(x.holat)}</span></td>
+    <td>${x.havola ? `<a href="${esc(x.havola)}" target="_blank">Ko'rish</a>` : ""}
+    ${x.holat === "kutmoqda" || x.holat === "xato" ? `<button class="sm" onclick="tgNow('${x.id}')">Hozir joylash</button> <button class="sm" onclick="tgDel('${x.id}')">✕</button>` : ""}</td></tr>`).join("");
+  return `<h1>Telegram kanal</h1><p class="sub">Tasdiqlangan videolar kanalga sarlavha, post matni va heshteglar bilan jadval bo'yicha chiqadi.</p>
+  <div class="grid g2"><div class="card"><div class="row between"><h2>Ulanish</h2>${pill(u.telegram_kanal)}</div>
+    ${u.telegram_kanal ? ch : `<p>3 qadam: <b>1)</b> @BotFather'da <code>/newbot</code> bilan bot oching va tokenini Sozlamalarga kiriting. <b>2)</b> Botni kanalingizga <b>admin</b> qilib qo'shing ("Post joylash" huquqi bilan). <b>3)</b> Sozlamalarga kanal manzilini yozing (masalan, <code>@shanghai_school</code>).</p><a class="btn pri" href="#sozlamalar/telegram">Sozlamalar</a>`}</div>
+   <div class="card"><h2>Jadval</h2><div class="kv"><div>Avto-post</div><div>${tg.kanal_avto ? "✅ yoqilgan: video tasdiqlangan zahoti navbatga tushadi" : "❌ o'chiq (har video uchun qo'lda)"}</div><div>Chiqish vaqtlari</div><div>${esc((tg.kanal_vaqtlari || []).join(", "))}</div></div><a class="btn sm" style="margin-top:12px" href="#sozlamalar/telegram">O'zgartirish</a></div></div>
+  <div class="card sec"><h2>Navbat va tarix</h2>${rows ? `<table><tr><th>Vaqt</th><th>Video</th><th>Holat</th><th></th></tr>${rows}</table>` : `<div class="empty">Navbat bo'sh. Video zavoddagi "✈️ Telegram" tugmasini bosing yoki avto-postni yoqing.</div>`}</div>`;
 },
 
 async reklama() {
@@ -481,7 +503,12 @@ async sozlamalar(sub) {
     <div class="grid g2"><div><label>Bot tokeni ${set(m.telegram_bot_token)}</label><input type="password" data-s="telegram_bot_token" placeholder="123456:ABC..." autocomplete="off"></div>
     <div><label>Chat ID ${set(m.telegram_chat_id)}</label><input data-s="telegram_chat_id" placeholder="-100... yoki 12345678"></div></div>
     <div class="hint">@BotFather'dan bot oching, uni guruhga qo'shing va chat ID'ni oling. Qadamlar: Qo'llanma 6-bo'lim.</div>
-    <div class="row" style="margin-top:12px"><button onclick="tgTest()">Sinov xabari yuborish</button></div>`,
+    <div class="row" style="margin-top:12px"><button onclick="tgTest()">Sinov xabari yuborish</button></div>
+    <h2 style="margin-top:28px">Kanalga video post</h2>
+    <div class="grid g2"><div><label>Kanal</label><input data-k="telegram.kanal" value="${esc(z.telegram.kanal || "")}" placeholder="@shanghai_school"><div class="hint">Bot shu kanalda <b>admin</b> bo'lishi va "Post joylash" huquqiga ega bo'lishi kerak. Bot tokeni yuqoridagi bilan bir xil.</div></div>
+    <div><label>Chiqish vaqtlari (vergul bilan)</label><input data-k="telegram.kanal_vaqtlari" data-list value="${esc((z.telegram.kanal_vaqtlari || []).join(", "))}" placeholder="09:00, 19:00"></div></div>
+    <label class="chk"><input type="checkbox" data-k="telegram.kanal_avto" ${z.telegram.kanal_avto ? "checked" : ""}> Tasdiqlangan videoni kanalga avtomatik navbatga qo'yish</label>
+    <div class="row" style="margin-top:12px"><button onclick="tgKanalTest()">Kanalni tekshirish</button></div>`,
   }[t];
   return `<h1>Sozlamalar</h1><p class="sub">Kalit va tokenlar shu kompyuterda, faqat egasi o'qiy oladigan faylda saqlanadi. Ekranda ko'rsatilmaydi.</p>
   <div class="tabs">${tabs.map(([k, n]) => `<button class="${k === t ? "on" : ""}" onclick="location.hash='sozlamalar/${k}'">${n}</button>`).join("")}</div>
@@ -568,6 +595,14 @@ async function ytQueue(papka) {
 }
 async function ytConnect() { try { const r = await api("/api/youtube/ulash", {}); location.href = r.url; } catch (e) { toast(e.message, true); } }
 async function ytNow(id) { const r = await api("/api/youtube/hozir", {id}); toast("Yuklanmoqda…"); try { await waitTask(r.vazifa); toast("Tayyor"); } catch (e) { toast(e.message, true); } render(); }
+async function tgQueue(papka) {
+  if (!approved(papka)) return toast("Avval videoni ko'rib, ✅ Tasdiqlang", true);
+  if (!H.ulanishlar.telegram_kanal) return toast("Avval Telegram kanalni ulang (Sozlamalar → Telegram)", true);
+  try { const it = await api("/api/telegram/navbat", {papka}); if (it.xato) return toast(it.xato, true); toast(`Kanal navbatiga qo'yildi: ${it.vaqt.replace("T", " ")} da chiqadi`); render(); } catch (e) { toast(e.message, true); }
+}
+async function tgNow(id) { const r = await api("/api/telegram/hozir", {id}); toast("Kanalga joylanmoqda…"); try { await waitTask(r.vazifa); toast("Tayyor"); } catch (e) { toast(e.message, true); } render(); }
+async function tgDel(id) { await api("/api/telegram/olib_tashla", {id}); render(); }
+async function tgKanalTest() { await saveSettings(true); try { const c = await api("/api/telegram/kanal", {}); toast(c.post_huquqi ? `✅ ${c.kanal}: bot post joylay oladi` : `${c.kanal}: bot admin emas yoki post huquqi yo'q`, !c.post_huquqi); } catch (e) { toast(e.message, true); } }
 async function ytDel(id) { await api("/api/youtube/olib_tashla", {id}); render(); }
 async function metaDraft(papka) {
   if (!approved(papka)) return toast("Avval videoni ko'rib, ✅ Tasdiqlang", true);

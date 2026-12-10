@@ -12,7 +12,7 @@ from pathlib import Path
 from core import config, notify
 
 ROOT = Path(__file__).resolve().parent
-from modules import kontent, meta, youtube, zaxira
+from modules import kontent, meta, telegram_kanal, youtube, zaxira
 
 RETRY_MIN = 60
 
@@ -55,6 +55,7 @@ def tick(brand=None):
 
     # 2) YouTube navbati
     youtube.process_due(brand)
+    telegram_kanal.process_due(brand)
 
     # 3) Meta kunlik hisobot
     if sec.get("meta_token") and cfg["meta"].get("ad_account_id") and cfg["meta"].get("kunlik_hisobot"):

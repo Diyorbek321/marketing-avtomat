@@ -220,6 +220,13 @@ def youtube_navbati() -> list:
 
 
 @tool("oqish")
+def telegram_navbati() -> list:
+    """Telegram kanal navbati va tarixi: sarlavha, chiqish vaqti, holat (kutmoqda/joylandi/xato), post havolasi."""
+    return [{k: x.get(k) for k in ("papka", "sarlavha", "vaqt", "holat", "havola", "xato")}
+            for x in sorted(config.state().get("telegram_navbat", []), key=lambda x: x["vaqt"], reverse=True)[:30]]
+
+
+@tool("oqish")
 def reklama_statistika(davr: str = "last_7d") -> dict:
     """Meta reklama kampaniyalari statistikasi. davr: today, yesterday, last_7d, last_30d, this_month. Sarf, ko'rishlar, CTR, natija, natija narxi."""
     return {"valyuta": config.state().get("meta_valyuta"), "kampaniyalar": meta.insights(davr)}

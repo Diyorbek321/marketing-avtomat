@@ -47,4 +47,13 @@ def ozgartir(papka, yangi, brand=None, kim="panel"):
                 res["youtube"] = it["vaqt"]
         except Exception as e:  # noqa: BLE001
             res["youtube_xato"] = str(e)[:200]
+    tg = cfg["telegram"]
+    if yangi == "tasdiqlangan" and tg.get("kanal_avto") and tg.get("kanal") and config.secrets(brand).get("telegram_bot_token"):
+        from modules import telegram_kanal   # kanalga avto-post yoqilgan bo'lsa, navbatga
+        try:
+            it = telegram_kanal.enqueue(f.parent.name, brand)
+            if it:
+                res["telegram"] = it["vaqt"]
+        except Exception as e:  # noqa: BLE001
+            res["telegram_xato"] = str(e)[:200]
     return res

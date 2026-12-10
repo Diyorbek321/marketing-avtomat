@@ -60,7 +60,7 @@ DEFAULTS = {
         "natijasiz_max_sarf": 5,
     },
     "kontent": {"haftalik": True, "kun": 0, "vaqt": "08:00", "postlar_soni": 7},
-    "telegram": {"yoqilgan": False},
+    "telegram": {"yoqilgan": False, "kanal": "", "kanal_avto": False, "kanal_vaqtlari": ["09:00", "19:00"]},
     # AI Office (bulutdagi AI xodimlar) MCP orqali ulanadi. Pul limitlari hisob valyutasida.
     "ai_office": {"yoqilgan": False, "port": 8788, "tashqi_manzil": "",
                   "max_kampaniya_budjet": 10, "kunlik_jami_limit": 20},

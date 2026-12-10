@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 from core import ai, config, notify  # noqa: E402
-from modules import avtovideo, davinci, eduly, ovoz, tahrir, tasdiq, zaxira, kontent, meta, youtube  # noqa: E402
+from modules import avtovideo, davinci, eduly, ovoz, tahrir, tasdiq, telegram_kanal, zaxira, kontent, meta, youtube  # noqa: E402
 import scheduler  # noqa: E402
 
 PORT = int(os.environ.get("MA_PORT", "8787"))
@@ -79,11 +79,13 @@ def overview(brand=None):
             "youtube": mask(sec.get("youtube_refresh_token")), "youtube_client": mask(sec.get("youtube_client_json")),
             "meta": mask(sec.get("meta_token")) and bool(cfg["meta"].get("ad_account_id")),
             "telegram": mask(sec.get("telegram_bot_token")) and cfg["telegram"].get("yoqilgan"),
+            "telegram_kanal": mask(sec.get("telegram_bot_token")) and bool(cfg["telegram"].get("kanal")),
             "eduly": mask(sec.get("eduly_token")),
             "ai_office": bool(cfg["ai_office"].get("yoqilgan")) and bool(sec.get("mcp_tokens")),
         },
         "video_papka": str(vdir), "kirish": kirish, "ishlanmoqda": ish, "tayyor": tayyor, "xatolar": xato,
         "youtube_navbat": sorted(nav, key=lambda x: x["vaqt"], reverse=True)[:50],
+        "telegram_navbat": sorted(st.get("telegram_navbat", []), key=lambda x: x["vaqt"], reverse=True)[:50],
         "meta_kampaniyalar": list(reversed(st.get("meta_kampaniyalar", [])))[:30],
         "meta_valyuta": st.get("meta_valyuta"),
         "hisobotlar": sorted((p.name for p in (config.brand_dir(brand) / "hisobotlar").glob("*.md")), reverse=True)[:30],
@@ -297,6 +299,20 @@ class H(BaseHTTPRequestHandler):
                 return self._json({"ok": True})
             if p == "/api/ai/test":
                 return self._json({"javob": ai.ask("Bir jumla bilan o'zbekcha salom ayt.", brand)[:300]})
+            if p.startswith("/api/telegram/kanal") or p in ("/api/telegram/navbat", "/api/telegram/hozir", "/api/telegram/olib_tashla"):
+                try:
+                    if p == "/api/telegram/kanal":
+                        return self._json(telegram_kanal.tekshir(brand))
+                    if p == "/api/telegram/navbat":
+                        it = telegram_kanal.enqueue(b["papka"], brand, at=b.get("vaqt") or None)
+                        return self._json(it or {"xato": "Bu video allaqachon navbatda yoki kanalga joylangan"})
+                    if p == "/api/telegram/hozir":
+                        return self._json(run_task(telegram_kanal.process_due, brand, force_id=b["id"]))
+                    if p == "/api/telegram/olib_tashla":
+                        config.update_state(lambda s: s.__setitem__("telegram_navbat", [x for x in s.get("telegram_navbat", []) if x["id"] != b["id"]]), brand)
+                        return self._json({"ok": True})
+                except telegram_kanal.TgError as e:
+                    return self._json({"xato": str(e)}, 400)
             if p == "/api/telegram/test":
                 ok = notify.telegram("✅ Marketing Avtomat: Telegram ulandi.", brand, force=True)
                 return self._json({"ok": ok})

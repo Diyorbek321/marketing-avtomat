@@ -537,3 +537,25 @@ Tunnel Cloudflare'ning bepul tunneli orqali ishlaydi. Internetga **faqat** MCP p
 - `./tunnel.sh --ochir` tunnelni o'chiradi.
 
 Bepul tunnel manzili Mac qayta yonganda **o'zgaradi**. Tizim yangi manzilni o'zi topadi, AI Office sahifasiga yozadi va sizga xabar beradi. O'shanda AI Office sozlamasidagi manzilni yangisiga almashtirasiz. Doimiy manzil kerak bo'lsa, Cloudflare akkaunti va domen bilan "nomli tunnel" qilinadi.
+
+## 24. Telegram kanalga video post
+
+Tasdiqlangan video kanalga sarlavha (qalin), post matni va heshteglar bilan, muqovasi bilan birga chiqadi.
+
+**Ulash:**
+1. Telegram'da **@BotFather** → `/newbot` → bot nomini bering → token oling.
+2. Kanalingiz → Sozlamalar → Administratorlar → **botni qo'shing**, "Post joylash" huquqini yoqing.
+3. Panel → Sozlamalar → Telegram:
+   - bot tokenini kiriting;
+   - **Kanal** maydoniga `@kanal_nomi` ni yozing;
+   - "Kanalni tekshirish" tugmasini bosing.
+
+**Ishlatish:**
+- Video kartasidagi **✈️ Telegram** tugmasi videoni keyingi bo'sh vaqtga (09:00 / 19:00) navbatga qo'yadi.
+- **Telegram kanal** sahifasida navbatni ko'rasiz. U yerdagi "Hozir joylash" tugmasi videoni darhol chiqaradi.
+- **Avto-post** yoqilgan bo'lsa, video siz tasdiqlagan zahoti navbatga tushadi.
+
+**Cheklovlar:**
+- Faqat tasdiqlangan video chiqadi.
+- 50 MB dan katta video avtomatik siqiladi.
+- Izoh (caption) 1024 belgigacha: uzun matn oxiridan qisqartiriladi.
