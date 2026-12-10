@@ -191,9 +191,12 @@ def holat() -> dict:
 
 @tool("oqish")
 def videolar(limit: int = 20) -> list:
-    """Tayyor videolar ro'yxati (eng yangisi birinchi): papka nomi, sarlavha, uzunlik, reklama roligi bormi."""
+    """Tayyor videolar ro'yxati (eng yangisi birinchi): papka nomi, sarlavha, uzunlik, reklama roligi bormi va holati.
+    holat: "yangi" (odam hali tekshirmagan), "tasdiqlangan" yoki "rad". YouTube navbati va reklama faqat "tasdiqlangan" videoga ishlaydi;
+    tasdiqlashni faqat odam panelda qiladi, AI Office qila olmaydi."""
     return [{"papka": v["papka"], "sarlavha": (v.get("post") or {}).get("sarlavha"), "yaratildi": v.get("yaratildi"),
-             "soniya": v.get("reels_soniya"), "reklama_roligi": v.get("reklama")} for v in _overview()["tayyor"][:limit]]
+             "soniya": v.get("reels_soniya"), "reklama_roligi": v.get("reklama"), "holat": v.get("holat")}
+            for v in _overview()["tayyor"][:limit]]
 
 
 @tool("oqish")
