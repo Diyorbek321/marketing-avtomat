@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT))
 from core import ai, config, notify  # noqa: E402
 from core import brand as brandctx  # noqa: E402
 
-HF = ["npx", "--yes", "hyperframes@0.10.28"]
+HF = ["nice", "-n", "10", "npx", "--yes", "hyperframes@0.10.28"]  # past ustuvorlik: render paytida Mac qotmasin
 SFX = Path(__file__).resolve().parent / "video" / "sfx"
 RED, INK, PAPER, MUTED = "#c8161f", "#141414", "#f5f1ea", "#6b6460"
 W, H = 1080, 1920
@@ -855,7 +855,7 @@ def make(kalit, brand=None, progress=None, cand=None, ovoz_id=None):
         say(f"Render ({D:.0f} s video, 2-4 daqiqa)…")
         out_dir = vdir / "tayyor" / name
         out_dir.mkdir(parents=True, exist_ok=True)
-        r = subprocess.run(HF + ["render", "-o", str(out_dir / "reels.mp4")], cwd=proj, capture_output=True, text=True, timeout=3600)
+        r = subprocess.run(HF + ["render", "-w", "3", "-o", str(out_dir / "reels.mp4")], cwd=proj, capture_output=True, text=True, timeout=3600)
         if r.returncode != 0 or not (out_dir / "reels.mp4").exists():
             shutil.rmtree(out_dir, ignore_errors=True)
             raise AvtoVideoError("Render xatosi:\n" + (r.stdout + r.stderr)[-1500:])

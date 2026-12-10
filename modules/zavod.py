@@ -19,7 +19,7 @@ from modules import broll
 from modules.video import uzmatn
 
 HERE = Path(__file__).resolve().parent / "video"
-HF = ["npx", "--yes", "hyperframes@0.10.28"]
+HF = ["nice", "-n", "10", "npx", "--yes", "hyperframes@0.10.28"]  # past ustuvorlik: render paytida Mac qotmasin
 VIDEO_EXT = (".mp4", ".mov", ".m4v", ".mkv", ".avi", ".webm", ".mts", ".3gp")
 SETTLE = 90  # fayl shuncha soniya o'zgarmasa, yuklash tugagan hisoblanadi
 
@@ -286,7 +286,7 @@ def render(proj, out):
             log(f"  check: {n_err} ta xato topildi (render baribir davom etadi)")
     except Exception as e:  # noqa: BLE001
         log(f"  check o'tkazib yuborildi: {str(e)[:300]}")
-    run(HF + ["render", "-o", out], cwd=proj, timeout=3600)
+    run(HF + ["render", "-w", "3", "-o", out], cwd=proj, timeout=3600)
     d = dur_of(out)
     if d < 1:
         raise RuntimeError(f"render bo'sh chiqdi: {out}")

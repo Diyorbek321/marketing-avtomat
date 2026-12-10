@@ -6,7 +6,7 @@
   - har soatda: avto-qoidalar (yoqilgan bo'lsa)
   - har hafta belgilangan kunda: kontent reja
 """
-import datetime, re, json, subprocess, sys, threading, time, traceback
+import datetime, os, re, json, subprocess, sys, threading, time, traceback
 from pathlib import Path
 
 from core import config, notify
@@ -89,7 +89,7 @@ def tick(brand=None):
         if not (vdir / "ish" / ".avtovideo.lock").exists():
             subprocess.Popen([sys.executable, "-m", "modules.avtovideo", "--avto"] + (["--brand", brand] if brand else []),
                              cwd=str(ROOT), stdout=open(config.brand_dir(brand) / "avtovideo.log", "a"),
-                             stderr=subprocess.STDOUT, start_new_session=True)
+                             stderr=subprocess.STDOUT, start_new_session=True, preexec_fn=lambda: os.nice(10))
 
 
     # 7) kunlik zaxira (iCloud) va ElevenLabs limiti (soatiga bir marta)

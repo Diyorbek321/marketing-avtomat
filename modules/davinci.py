@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 
 from core import config, notify  # noqa: E402
 
-HF = ["npx", "--yes", "hyperframes@0.10.28"]
+HF = ["nice", "-n", "10", "npx", "--yes", "hyperframes@0.10.28"]  # past ustuvorlik: render paytida Mac qotmasin
 OUT_ROOT = Path.home() / "Movies" / "DaVinci-montaj"
 FPS = 30
 
@@ -96,7 +96,7 @@ def export(papka, brand=None, progress=None):
     say("Shaffof grafika render qilinmoqda (1-3 daqiqa)…")
     gproj = _graphics_project(reels, work / "reels_davinci")
     gfile = out / "grafika.mov"
-    r = subprocess.run(HF + ["render", "--format", "mov", "-o", str(gfile)], cwd=gproj, capture_output=True, text=True, timeout=3600)
+    r = subprocess.run(HF + ["render", "-w", "3", "--format", "mov", "-o", str(gfile)], cwd=gproj, capture_output=True, text=True, timeout=3600)
     if r.returncode != 0 or not gfile.exists():
         raise DaVinciError("Grafika render xatosi:\n" + (r.stdout + r.stderr)[-1200:])
     for f in ("subtitr.srt",):

@@ -47,12 +47,13 @@ cat > "$LA/uz.shanghai.videozavod.plist" <<P
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>Label</key><string>uz.shanghai.videozavod</string>
+  <key>Nice</key><integer>10</integer>
   <key>ProgramArguments</key><array><string>$PY</string><string>-m</string><string>modules.zavod</string></array>
   <key>WorkingDirectory</key><string>$DIR</string>
   <key>WatchPaths</key><array><string>$VID/kirish</string><string>$VID/kirish-uzun</string></array>
   <key>StartInterval</key><integer>60</integer>
   <key>RunAtLoad</key><true/>
-  <key>ProcessType</key><string>Interactive</string>
+  <key>ProcessType</key><string>Standard</string>
   <key>EnvironmentVariables</key><dict><key>PATH</key><string>$NODE_PATH_DIRS</string><key>HOME</key><string>$HOME</string></dict>
   <key>StandardOutPath</key><string>$DIR/data/zavod.log</string>
   <key>StandardErrorPath</key><string>$DIR/data/zavod.log</string>

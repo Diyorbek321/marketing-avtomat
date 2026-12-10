@@ -20,7 +20,7 @@ from core import ai, config, notify  # noqa: E402
 from core import brand as brandctx  # noqa: E402
 from modules.video import uzmatn  # noqa: E402
 
-HF = ["npx", "--yes", "hyperframes@0.10.28"]
+HF = ["nice", "-n", "10", "npx", "--yes", "hyperframes@0.10.28"]  # past ustuvorlik: render paytida Mac qotmasin
 MODEL = os.path.expanduser("~/.cache/whisper/ggml-large-v3-q5_0.bin")
 RED, INK = "#c8161f", "#141414"
 
@@ -264,7 +264,7 @@ def thumbnail(video, at, l1, l2, out, work, log):
   <div id="txt"><div class="l" id="l1">{esc((l1 or "").upper())}</div><div class="l" id="l2">{esc((l2 or "").upper())}</div></div>
 </div></body></html>
 ''')
-    subprocess.run(HF + ["render", "-o", str(proj / "m.mp4")], cwd=proj, capture_output=True, text=True, timeout=900)
+    subprocess.run(HF + ["render", "-w", "3", "-o", str(proj / "m.mp4")], cwd=proj, capture_output=True, text=True, timeout=900)
     if (proj / "m.mp4").exists():
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "0.5", "-i", str(proj / "m.mp4"), "-frames:v", "1", "-q:v", "2", str(out)], check=True)
     else:
@@ -364,7 +364,7 @@ def brand_clips(vdir, cfg, log=print):
         shutil.rmtree(proj, ignore_errors=True)
         proj.mkdir()
         _brand_project(proj, kind, dur, cfg)
-        r = subprocess.run(HF + ["render", "-o", str(proj / "r.mp4")], cwd=proj, capture_output=True, text=True, timeout=900)
+        r = subprocess.run(HF + ["render", "-w", "3", "-o", str(proj / "r.mp4")], cwd=proj, capture_output=True, text=True, timeout=900)
         if not (proj / "r.mp4").exists():
             raise RuntimeError(f"brend {kind} render bo'lmadi: {(r.stdout + r.stderr)[-800:]}")
         # asosiy video bilan bir xil format (ovozsiz bo'lsa jim ovoz qo'shiladi)
