@@ -528,3 +528,12 @@ Bosh sahifada tekshirish kutayotgan videolar ro'yxati turadi.
 - zaxira 2 kundan beri olinmagan;
 - ElevenLabs limiti tugayapti;
 - oxirgi 24 soatda montaj xatosi bo'lgan.
+
+## 23. Tunnel (AI Office uchun internet manzili)
+
+Tunnel Cloudflare'ning bepul tunneli orqali ishlaydi. Internetga **faqat** MCP porti (8788) chiqadi, u token bilan himoyalangan. Panelning o'zi (8787) tashqariga chiqmaydi.
+- `./tunnel.sh` tunnelni yoqadi. Mac yonganda u o'zi ishga tushadi.
+- `./tunnel.sh --holat` hozirgi manzilni ko'rsatadi.
+- `./tunnel.sh --ochir` tunnelni o'chiradi.
+
+Bepul tunnel manzili Mac qayta yonganda **o'zgaradi**. Tizim yangi manzilni o'zi topadi, AI Office sahifasiga yozadi va sizga xabar beradi. O'shanda AI Office sozlamasidagi manzilni yangisiga almashtirasiz. Doimiy manzil kerak bo'lsa, Cloudflare akkaunti va domen bilan "nomli tunnel" qilinadi.

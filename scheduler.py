@@ -6,7 +6,7 @@
   - har soatda: avto-qoidalar (yoqilgan bo'lsa)
   - har hafta belgilangan kunda: kontent reja
 """
-import datetime, json, subprocess, sys, threading, time, traceback
+import datetime, re, json, subprocess, sys, threading, time, traceback
 from pathlib import Path
 
 from core import config, notify
@@ -108,6 +108,16 @@ def tick(brand=None):
                 config.update_state(lambda s: s.__setitem__("ovoz_obuna", o), brand)
             except Exception:  # noqa: BLE001
                 pass
+
+
+    # 8) tunnel manzili o'zgargan bo'lsa (bepul tunnel Mac qayta yonganda yangi manzil oladi): panelga yozib, xabar beramiz
+    tlog = Path.home() / "Library" / "Logs" / "marketing-tunnel.log"
+    if tlog.exists():
+        urls = re.findall(r"https://[a-z0-9-]+\.trycloudflare\.com", tlog.read_text(errors="ignore")[-20000:])
+        if urls and urls[-1] != (cfg["ai_office"].get("tashqi_manzil") or "").rstrip("/"):
+            c = config.load(brand); c["ai_office"]["tashqi_manzil"] = urls[-1]; config.save(c, brand)
+            notify.send("AI Office: tunnel manzili o'zgardi",
+                        f"Yangi MCP manzil: {urls[-1]}/mcp\nAI Office sozlamasida eski manzilni shu bilan almashtiring.", brand)
 
 
 def loop(stop: threading.Event, interval=60):
