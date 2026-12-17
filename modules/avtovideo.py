@@ -19,15 +19,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from core import ai, config, notify  # noqa: E402
+from core import ai, config, notify, xarajat  # noqa: E402
 from core import brand as brandctx  # noqa: E402
 
 HF = ["nice", "-n", "10", "npx", "--yes", "hyperframes@0.10.28"]  # past ustuvorlik: render paytida Mac qotmasin
 SFX = Path(__file__).resolve().parent / "video" / "sfx"
 RED, INK, PAPER, MUTED = "#c8161f", "#141414", "#f5f1ea", "#6b6460"
+
+
+def ranglar(cfg):
+    """Sahna CSS'lari modul darajasidagi ranglarni o'qiydi: render boshida brend vizualini qo'yamiz."""
+    global RED, INK, PAPER, MUTED, TAG_CSS
+    v = cfg.get("vizual") or {}
+    RED, INK, PAPER, MUTED = v.get("asosiy", RED), v.get("matn", INK), v.get("fon", PAPER), v.get("xira", MUTED)
+    TAG_CSS = TAG_CSS_T.format(RED=RED)
 W, H = 1080, 1920
 TURLAR = {"dars": "Animatsion mini-dars", "natija": "O'quvchi natijasi", "natijalar": "Natijalar jamlanmasi", "ustoz": "Ustoz bilan tanishuv",
-          "qabul": "Guruhga qabul", "raqamlar": "Markaz raqamlarda"}
+          "qabul": "Guruhga qabul", "raqamlar": "Markaz raqamlarda", "maslahat": "Mavzu bo'yicha foydali video"}
 
 
 class AvtoVideoError(RuntimeError):
@@ -90,6 +98,9 @@ def _schedule(jadvallar):
 def candidates(brand=None):
     """Yasash mumkin bo'lgan barcha videolar: [{kalit, tur, nom, izoh, ...}]. Xato bo'lsa — 'xato' maydoni."""
     cfg = config.load(brand)
+    if cfg.get("soha") != "talim" or not cfg["eduly"].get("api_url"):
+        # sayt (Eduly) va faktlar fayli faqat o'quv markazida: boshqa biznes «Mavzu bo'yicha video» rejimidan foydalanadi
+        return {"royxat": [], "xatolar": [], "faktlar_yoshi_kun": None, "faktlar_chegara_kun": None, "talim": False}
     done = config.state(brand).get("avtovideo_qilingan", {})
     out, errors = [], []
     month = datetime.date.today().strftime("%Y-%m")
@@ -159,8 +170,9 @@ def _scene(sid, dur, css, body, js):
 '''
 
 
-TAG_CSS = f'''display: inline-block; background: {RED}; color: #fff; font-family: "Inter"; font-weight: 900;
+TAG_CSS_T = '''display: inline-block; background: {RED}; color: #fff; font-family: "Inter"; font-weight: 900;
       font-size: 40px; padding: 10px 26px; border-radius: 12px; letter-spacing: .06em;'''
+TAG_CSS = TAG_CSS_T.format(RED=RED)
 
 
 def sc_hook(sid, dur, tag, big, sub, big_color=INK, big_font="Inter", big_max=150, frame0=True):
@@ -284,28 +296,42 @@ def sc_stats(sid, dur, stats):
     return _scene(sid, dur, css, body, "\n".join(js))
 
 
+def cta_qatorlar(cfg, free_trial=True):
+    """CTA kartasidagi 2 qator: ta'limda «BEPUL SINOV DARSIGA / YOZILING», boshqa sohada brend CTA'sidan."""
+    if cfg.get("soha") == "talim":
+        return ("BEPUL SINOV DARSIGA" if free_trial else "SINOV DARSIGA"), "YOZILING"
+    ws = (cfg["cta"].get("qisqa") or cfg["cta"].get("asosiy") or "Biz bilan bog'laning").upper().split()
+    return (" ".join(ws[:-1]), ws[-1]) if len(ws) > 1 else ("", ws[0])
+
+
+def cta_ovoz(cfg, free_trial=True):
+    if cfg.get("soha") == "talim":
+        return "Bepul sinov darsiga yoziling!" if free_trial else "Sinov darsiga yoziling!"
+    return cfg["cta"].get("ovozli") or cfg["cta"].get("asosiy") or "Biz bilan bog'laning!"
+
+
 def sc_cta(sid, dur, lead, cfg, free_trial=True):
-    l1 = "BEPUL SINOV DARSIGA" if free_trial else "SINOV DARSIGA"
+    l1, l2 = cta_qatorlar(cfg, free_trial)
     css = f'''    #{sid}-box {{ position: absolute; left: 120px; width: 768px; top: 430px; text-align: center; }}
     #{sid}-lead {{ font-family: "Inter"; font-weight: 700; font-size: {fit(lead, 50, 768, 0.55)}px; color: {MUTED}; margin-bottom: 30px; }}
-    #{sid}-l1 {{ font-family: "Inter"; font-weight: 900; font-size: {fit(l1, 92, 768, 0.66)}px; line-height: 1; color: {INK}; letter-spacing: -0.04em; }}
-    #{sid}-l2 {{ font-family: "League Gothic"; font-size: 230px; line-height: .9; color: {RED}; }}
+    #{sid}-l1 {{ font-family: "Inter"; font-weight: 900; font-size: {fit(l1 or "-", 92, 768, 0.66)}px; line-height: 1; color: {INK}; letter-spacing: -0.04em; }}
+    #{sid}-l2 {{ font-family: "League Gothic"; font-size: {fit(l2, 230, 768, 0.42)}px; line-height: .9; color: {RED}; }}
     #{sid}-ph {{ display: inline-block; margin-top: 40px; font-family: "Inter"; font-weight: 900; font-size: 64px; color: #fff;
       background: {INK}; border-radius: 999px; padding: 18px 44px; letter-spacing: -0.02em; }}
     #{sid}-ig {{ margin-top: 30px; font-family: "Inter"; font-weight: 700; font-size: 46px; color: {INK}; }}'''
     body = f'''    <div id="{sid}-box" class="clip" data-start="0" data-duration="{dur}">
       <div id="{sid}-lead">{esc(lead)}</div>
       <div id="{sid}-l1">{l1}</div>
-      <div id="{sid}-l2">YOZILING</div>
-      <div id="{sid}-ph">{esc(cfg.get("telefon", ""))}</div>
-      <div id="{sid}-ig">Direct: {esc(cfg.get("username", ""))}</div>
+      <div id="{sid}-l2">{esc(l2)}</div>
+      <div id="{sid}-ph">{esc(cfg.get("telefon", "") or cfg.get("username", ""))}</div>
+      {f'<div id="{sid}-ig">Direct: {esc(cfg["username"])}</div>' if cfg.get("username") and cfg.get("telefon") else ""}
     </div>'''
     js = f'''    tl.fromTo("#{sid}-lead", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: 0, duration: 0.35 }}, 0);
     tl.fromTo("#{sid}-l1", {{ opacity: 0, y: 40 }}, {{ opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }}, 0.2);
     tl.fromTo("#{sid}-l2", {{ scale: 1.6, opacity: 0 }}, {{ scale: 1, opacity: 1, duration: 0.45, ease: "power4.out" }}, 0.45);
     tl.fromTo("#{sid}-ph", {{ scale: 0.7, opacity: 0 }}, {{ scale: 1, opacity: 1, duration: 0.4, ease: "back.out(2)" }}, 0.9);
     tl.to("#{sid}-ph", {{ scale: 1.05, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: 3 }}, 1.4);
-    tl.fromTo("#{sid}-ig", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.4 }}, 1.2);'''
+    {f'tl.fromTo("#{sid}-ig", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.4 }}, 1.2);' if cfg.get("username") and cfg.get("telefon") else ""}'''
     return _scene(sid, dur, css, body, js)
 
 FONT_STACK = '"Inter", "SS-KO", "SS-ZH", "SS-AR", sans-serif'
@@ -566,6 +592,52 @@ JSON tuzilmasi:
     return d
 
 
+MASLAHAT_SCHEMA = """{
+  "tag": "YO'NALISH YOKI MAVZU YORLIG'I (katta harf, 18 belgigacha)",
+  "hook": "ekrandagi asosiy savol yoki da'vo, 32 belgigacha",
+  "hook_izoh": "45 belgigacha izoh",
+  "hook_ovoz": "diktor ochilishda aytadigan jumla, tabiiy o'zbekcha, 90 belgigacha",
+  "kartalar": [
+    {"tur": "fakt", "yorliq": "1-MASLAHAT (18 belgigacha)", "sarlavha": "8-16 belgi", "matn": "90 belgigacha tushuntirish", "ovoz": "diktor matni, 160 belgigacha"},
+    {"tur": "taqqos", "chap_sarlavha": "XATO", "chap": "16 belgigacha", "ong_sarlavha": "TO'G'RI", "ong": "16 belgigacha", "ovoz": "140 belgigacha"},
+    {"tur": "test", "savol": "60 belgigacha", "variantlar": ["A", "B"], "javob": 0}
+  ],
+  "xulosa_sarlavha": "ESDA TUTING",
+  "xulosa": "bir-ikki jumlali xulosa, 90 belgigacha",
+  "xulosa_ovoz": "diktor yakunda aytadigan xulosa, 130 belgigacha",
+  "cta_lead": "45 belgigacha, CTA oldidan jumla"
+}"""
+
+
+def maslahat_json(mavzu, yonalish="", brand=None):
+    """Istalgan biznes uchun: mavzudan foydali, ekranda o'qiladigan animatsion video kartochkalari (bitta AI chaqiruv)."""
+    prompt = f"""Sen {brandctx.biznes(brand)} uchun qisqa foydali video (Reels/Shorts, 30-50 s) ssenariysini yozasan.
+Mavzu: {mavzu}{f" (yo'nalish: {yonalish})" if yonalish else ""}.
+Video kameraga olinmaydi: ekranda animatsion kartochkalar, ustidan diktor o'zbekcha gapiradi. Maqsad: tomoshabin foydali narsa
+o'rgansin, saqlab qo'ysin va oxirida brendga murojaat qilsin. Reklama ohangi faqat oxirgi CTA'da.
+
+{brandctx.context(brand)}
+
+QOIDALAR:
+- 3-5 ta karta: kamida 2 ta "fakt" (maslahat/qadam), ixtiyoriy 1 ta "taqqos" (keng tarqalgan xato va to'g'risi), ixtiyoriy 1 ta "test" (aynan 2 variant, "javob" 0 yoki 1).
+- Brendning narxi, raqami, natijasi yoki faktini O'YLAB TOPMA: faqat brend ma'lumotida bor narsani ishlat. Umumiy maslahatda raqam shart emas.
+- "ovoz" maydonlari jonli, sodda o'zbek tilida; ekrandagi matnni so'zma-so'z takrorlamasin. Raqamlarni so'z bilan yoz.
+- Belgilar chegarasidan oshma, aks holda ekranga sig'maydi. Taqiqlangan gaplarni ishlatma.
+
+JSON tuzilmasi:
+{MASLAHAT_SCHEMA}"""
+    d = ai.ask_json(prompt, brand)
+    cards = [c for c in d.get("kartalar", []) if c.get("tur") in ("fakt", "taqqos", "test")][:5]
+    for c in cards:
+        if c["tur"] == "test":
+            c["variantlar"] = (c.get("variantlar") or ["", ""])[:2]
+            c["javob"] = 1 if str(c.get("javob")) in ("1", "B", "b") else 0
+    if len([c for c in cards if c["tur"] == "fakt"]) < 2 or not d.get("hook"):
+        raise AvtoVideoError("AI video kartochkalarini to'liq yozmadi, qayta urinib ko'ring.")
+    d["kartalar"] = cards
+    return d
+
+
 # ---------------------------------------------------------------- loyiha
 def _img_size(p):
     out = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
@@ -593,7 +665,7 @@ def build_plan(c, proj, brand=None, dk=None):
     d = c["data"]
     dk = dk or Diktor(proj, brand)
     V = lambda sid, base, parts, **kw: dk.dur(sid, base, parts, **kw)  # noqa: E731
-    cta_say = "Bepul sinov darsiga yoziling!" if bool(facts(brand)[0].get("qolda", {}).get("sinov_dars", {}).get("bepulmi", True)) else "Sinov darsiga yoziling!"
+    cta_say = cta_ovoz(cfg, bool(facts(brand)[0].get("qolda", {}).get("sinov_dars", {}).get("bepulmi", True)))
     assets = proj / "assets"
     assets.mkdir(parents=True, exist_ok=True)
     trial = bool(facts(brand)[0].get("qolda", {}).get("sinov_dars", {}).get("bepulmi", True))
@@ -610,7 +682,7 @@ def build_plan(c, proj, brand=None, dk=None):
         scenes.append(sc_cta("cta", V("cta", 4.0, f"Siz ham shunday natijaga erishing. {cta_say}"), "Siz ham shunday natijaga erishing", cfg, trial))
         info = {"hook": f"{exam} {score} — {d['student_name']}", "faktlar": d}
     elif c["tur"] == "natijalar":
-        scenes.append(sc_hook("hook", V("hook", 2.6, "Shanghai School o'quvchilarining natijalari!"), "NATIJALAR", "O'QUVCHILARIMIZ\nNATIJALARI", "Shanghai School", big_max=110, frame0=True))
+        scenes.append(sc_hook("hook", V("hook", 2.6, f"{cfg['brend_nomi']} o'quvchilarining natijalari!"), "NATIJALAR", "O'QUVCHILARIMIZ\nNATIJALARI", cfg["brend_nomi"], big_max=110, frame0=True))
         for k, r in enumerate(d[:6]):
             if not r.get("photo_url"):
                 continue
@@ -656,11 +728,11 @@ def build_plan(c, proj, brand=None, dk=None):
         stats = [(sum(x.get("faol_oquvchi", 0) for x in fil), "faol o'quvchi"),
                  (len({k["nom"].lower() for x in fil for k in x.get("kurslar", [])}), "ta kurs"),
                  (sum(k.get("guruh_soni", 0) for x in fil for k in x.get("kurslar", [])), "ta guruh")]
-        scenes.append(sc_hook("hook", V("hook", 3.0, "Shanghai School raqamlarda!"), "SHANGHAI SCHOOL", "RAQAMLARDA", f"{datetime.date.today():%Y} yil holatiga",
+        scenes.append(sc_hook("hook", V("hook", 3.0, f"{cfg['brend_nomi']} raqamlarda!"), cfg["brend_nomi"].upper(), "RAQAMLARDA", f"{datetime.date.today():%Y} yil holatiga",
                               big_color=RED, big_font="League Gothic", big_max=330))
         scenes.append(sc_stats("raqam", V("raqam", 6.5, f"{uz_son(stats[0][0])} nafar faol o'quvchi, {uz_son(stats[1][0])} ta kurs va {uz_son(stats[2][0])} ta guruh."), stats))
         scenes.append(sc_cta("cta", V("cta", 4.0, f"Siz ham bizga qo'shiling. {cta_say}"), "Siz ham bizga qo'shiling", cfg, trial))
-        info = {"hook": "Shanghai School raqamlarda", "faktlar": dict(stats=[{"son": n, "nom": l} for n, l in stats])}
+        info = {"hook": f"{cfg['brend_nomi']} raqamlarda", "faktlar": dict(stats=[{"son": n, "nom": l} for n, l in stats])}
     elif c["tur"] == "dars":
         jf = proj / "dars.json"
         d2 = json.load(open(jf)) if jf.exists() else dars_json(d, brand)
@@ -691,12 +763,36 @@ def build_plan(c, proj, brand=None, dk=None):
         scenes.append(sc_cta("cta", V("cta", 4.0, f"{d2.get('cta_lead') or ''} {cta_say}"), d2.get("cta_lead") or "Ko'proq bilish uchun", cfg, trial))
         info = {"hook": d2["hook"], "faktlar": {"mavzu": d.get("mavzu"), "yonalish": d.get("yonalish"), "dars": d2,
                                                "rejadagi_post": d.get("post_matni")}}
+    elif c["tur"] == "maslahat":
+        jf = proj / "maslahat.json"
+        d2 = json.load(open(jf)) if jf.exists() else maslahat_json(d.get("mavzu") or c["nom"], d.get("yonalish", ""), brand)
+        json.dump(d2, open(jf, "w"), ensure_ascii=False, indent=1)
+        scenes.append(sc_hook("hook", V("hook", 3.0, d2.get("hook_ovoz") or d2.get("hook_izoh") or ""), d2.get("tag") or cfg["brend_nomi"].upper(),
+                              d2["hook"], d2.get("hook_izoh", ""), big_color=INK, big_max=120))
+        for k, k2 in enumerate(d2["kartalar"]):
+            sid = f"k{k}"
+            if k2["tur"] == "fakt":
+                scenes.append(sc_rule(sid, V(sid, read_time(k2.get("sarlavha"), k2.get("matn")), k2.get("ovoz") or f"{k2.get('sarlavha', '')}. {k2.get('matn', '')}"),
+                                      k2.get("yorliq") or f"{k + 1}-QADAM", k2.get("sarlavha", ""), k2.get("matn", "")))
+            elif k2["tur"] == "taqqos":
+                scenes.append(sc_compare(sid, V(sid, 3.8, k2.get("ovoz") or f"{k2.get('chap', '')} emas, {k2.get('ong', '')}."),
+                                         k2.get("chap_sarlavha", "XATO"), k2.get("chap", ""), k2.get("ong_sarlavha", "TO'G'RI"), k2.get("ong", "")))
+            elif k2["tur"] == "test":
+                a_, b_ = k2["variantlar"]
+                q_end = dk.add(sid, f"Savol! {k2.get('savol', '')} Birinchi variant: {a_}. Ikkinchi variant: {b_}.")
+                qt = max(read_time(k2.get("savol"), *k2["variantlar"], base=2.6), q_end + 1.2)
+                a_end = dk.add(sid, f"To'g'ri javob: {k2['variantlar'][k2['javob']]}.", at=qt + 0.35)
+                scenes.append(sc_quiz(sid, round(max(qt + 2.4, a_end + 0.5), 2), k2.get("savol", ""), k2["variantlar"], k2["javob"], reveal=qt))
+        scenes.append(sc_rule("xulosa", V("xulosa", read_time(d2.get("xulosa")), d2.get("xulosa_ovoz") or d2.get("xulosa", "")),
+                              "📌 SAQLAB QO'YING", d2.get("xulosa_sarlavha") or "ESDA TUTING", d2.get("xulosa", "")))
+        scenes.append(sc_cta("cta", V("cta", 4.0, f"{d2.get('cta_lead') or ''} {cta_say}"), d2.get("cta_lead") or cfg["brend_nomi"], cfg, trial))
+        info = {"hook": d2["hook"], "faktlar": {"mavzu": d.get("mavzu") or c["nom"], "video": d2}}
     else:
         raise AvtoVideoError(f"Noma'lum tur: {c['tur']}")
     return scenes, info
 
 
-def write_project(proj, name, scenes, music_file=None, music_vol=0.1, logo_file=None, voices=None):
+def write_project(proj, name, scenes, music_file=None, music_vol=0.1, logo_file=None, voices=None, brend_nomi="Shanghai School"):
     (proj / "compositions").mkdir(parents=True, exist_ok=True)
     (proj / "assets" / "sfx").mkdir(parents=True, exist_ok=True)
     json.dump({"id": name, "name": name, "createdAt": datetime.datetime.now(datetime.timezone.utc).isoformat()},
@@ -729,7 +825,9 @@ def write_project(proj, name, scenes, music_file=None, music_vol=0.1, logo_file=
                                             str(SFX / f"{n}.mp3")]).decode().strip())
         sfx_html.append(f'      <audio id="sfx{k}" class="clip" src="assets/sfx/{n}.mp3" data-start="{at:.2f}" '
                         f'data-duration="{min(sd, D - at):.2f}" data-track-index="8" data-volume="{vol}"></audio>')
-    wm_html = f'<div id="wm" class="clip" data-start="0" data-duration="{D:.2f}" data-track-index="2" data-layout-ignore>SHANGHAI <b>SCHOOL</b></div>'
+    ws = brend_nomi.upper().split() or [""]
+    wm_txt = esc(ws[0]) + (f" <b>{esc(' '.join(ws[1:]))}</b>" if len(ws) > 1 else "")
+    wm_html = f'<div id="wm" class="clip" data-start="0" data-duration="{D:.2f}" data-track-index="2" data-layout-ignore>{wm_txt}</div>'
     if logo_file and Path(logo_file).exists():  # brend/logo-qora.png: och fonda o'qiladigan logo
         shutil.copy(logo_file, proj / "assets" / "logo.png")
         wm_html = (f'<img id="wm" class="clip" src="assets/logo.png" alt="" data-start="0" data-duration="{D:.2f}" '
@@ -782,7 +880,7 @@ def write_project(proj, name, scenes, music_file=None, music_vol=0.1, logo_file=
 
 def _post(c, info, brand=None):
     cfg = config.load(brand)
-    fallback_tags = ["#shanghaischool", "#angren", "#oquvmarkazi"]
+    fallback_tags = ["#" + t.lstrip("#") for t in cfg["youtube"].get("qoshimcha_teglar", [])] or ["#" + re.sub(r"\W", "", cfg["brend_nomi"].lower())]
     try:
         p = ai.ask_json(f"""Instagram Reels va YouTube Shorts uchun post matni yoz. Video turi: {TURLAR[c['tur']]}.
 Videodagi ma'lumot (faqat shu va brend faktlaridan foydalan, o'ylab topma):
@@ -790,7 +888,7 @@ Videodagi ma'lumot (faqat shu va brend faktlaridan foydalan, o'ylab topma):
 
 {brandctx.context(brand)}
 
-JSON: {{"sarlavha": "60 belgigacha, qiziqarli", "matn": "4-6 qator, o'zbekcha, oxirida bepul sinov darsga taklif va telefon {cfg['telefon']}",
+JSON: {{"sarlavha": "60 belgigacha, qiziqarli", "matn": "4-6 qator, o'zbekcha, oxirida chaqiriq ({cfg['cta']['asosiy']}) va aloqa {cfg['telefon'] or cfg['username']}",
 "heshteglar": ["#...", 6-9 ta], "reklama_matni": "2-3 qator reklama matni", "reklama_sarlavha": "40 belgigacha"}}
 O'quvchi ismi bo'lsa, faqat videodagidek yoz. Natijani "kafolat" deb va'da qilma.""", brand)
         p["heshteglar"] = [h if h.startswith("#") else "#" + h for h in p.get("heshteglar", [])] or fallback_tags
@@ -798,9 +896,10 @@ O'quvchi ismi bo'lsa, faqat videodagidek yoz. Natijani "kafolat" deb va'da qilma
     except Exception as e:  # noqa: BLE001
         notify.log(f"Avto-video: AI post yozolmadi ({e}), oddiy matn ishlatildi", brand)
         line = info["hook"]
-        return {"sarlavha": line[:60], "matn": f"{line}\n\n{cfg['brend_nomi']}da bepul sinov darsiga yoziling: {cfg['telefon']}",
-                "heshteglar": fallback_tags, "reklama_matni": f"{line}. Bepul sinov darsiga yoziling: {cfg['telefon']}",
-                "reklama_sarlavha": "Bepul sinov darsi"}
+        cta, tel = cfg["cta"]["asosiy"], cfg["telefon"] or cfg["username"]
+        return {"sarlavha": line[:60], "matn": f"{line}\n\n{cfg['brend_nomi']}: {cta} — {tel}",
+                "heshteglar": fallback_tags, "reklama_matni": f"{line}. {cta}: {tel}",
+                "reklama_sarlavha": cfg["cta"].get("qisqa") or cta}
 
 
 def _lock(vdir):
@@ -812,21 +911,28 @@ def _lock(vdir):
     return lk
 
 
+@xarajat.video_ishi
 def make_topic(mavzu, yonalish="", brand=None, progress=None, ovoz_id=None):
     """Istalgan mavzu: avval AI ssenariy yozadi, keyin u animatsion darsga aylanadi."""
     from modules import kontent
+    slug = re.sub(r"[^a-z0-9]+", "-", mavzu.lower())[:30].strip("-")
+    if config.load(brand).get("soha") != "talim":   # istalgan biznes: bitta AI chaqiruv bilan kartochkali video
+        c = {"kalit": f"maslahat:{slug}-{datetime.datetime.now():%m%d%H%M}", "tur": "maslahat", "nom": mavzu,
+             "izoh": "qo'lda mavzu", "data": {"mavzu": mavzu, "yonalish": yonalish}}
+        return make(c["kalit"], brand, progress, cand=c, ovoz_id=ovoz_id)
     (progress or (lambda m: None))("AI ssenariy yozmoqda…")
     day = kontent.one_script(f"{yonalish}: {mavzu}" if yonalish else mavzu, "MINI-DARS", 45, brand)
     day.setdefault("mavzu", mavzu)
     day.setdefault("yonalish", yonalish)
-    slug = re.sub(r"[^a-z0-9]+", "-", mavzu.lower())[:30].strip("-")
     c = {"kalit": f"dars:mavzu:{slug}-{datetime.datetime.now():%m%d%H%M}", "tur": "dars", "nom": mavzu, "izoh": "qo'lda mavzu", "data": day}
     return make(c["kalit"], brand, progress, cand=c, ovoz_id=ovoz_id)
 
 
+@xarajat.video_ishi
 def make(kalit, brand=None, progress=None, cand=None, ovoz_id=None):
     say = progress or (lambda m: None)
     cfg = config.load(brand)
+    ranglar(cfg)
     vdir = config.video_dir(cfg)
     c = cand or next((x for x in candidates(brand)["royxat"] if x["kalit"] == kalit), None)
     if not c:
@@ -842,10 +948,11 @@ def make(kalit, brand=None, progress=None, cand=None, ovoz_id=None):
         if dk.on:
             say("Ma'lumot, rasmlar va diktor ovozi tayyorlanmoqda…")
         scenes, info = build_plan(c, proj, brand, dk)
-        tracks = sorted(str(f) for f in (vdir / "musiqa").glob("*") if f.suffix.lower() in (".mp3", ".wav", ".m4a"))
-        music = tracks[len(config.state(brand).get("avtovideo_qilingan", {})) % len(tracks)] if tracks else None
+        from modules import musiqa   # natija/raqamlar — tantanali, qolgani — iliq; navbatma-navbat
+        music = musiqa.tanla(vdir, "tantanali" if c["tur"] in ("natija", "natijalar", "raqamlar") else "iliq",
+                             kalit=len(config.state(brand).get("avtovideo_qilingan", {})))
         mv = float(cfg["zavod"].get("musiqa_ovozi", 0.08)) * (0.7 if dk.clips else 1.5)  # diktor bo'lsa musiqa pastroq
-        D = write_project(proj, name, scenes, music, mv, vdir / "brend" / "logo-qora.png", dk.clips)
+        D = write_project(proj, name, scenes, music, mv, vdir / "brend" / "logo-qora.png", dk.clips, cfg["brend_nomi"] or name)
         say("Tekshirilmoqda…")
         chk = subprocess.run(HF + ["check", "--json"], cwd=proj, capture_output=True, text=True, timeout=600)
         errs = len(re.findall(r'"severity":\s*"error"', chk.stdout))
@@ -859,7 +966,7 @@ def make(kalit, brand=None, progress=None, cand=None, ovoz_id=None):
         if r.returncode != 0 or not (out_dir / "reels.mp4").exists():
             shutil.rmtree(out_dir, ignore_errors=True)
             raise AvtoVideoError("Render xatosi:\n" + (r.stdout + r.stderr)[-1500:])
-        if dk.clips:  # diktorli video: ovozni ijtimoiy tarmoq darajasiga (-14 LUFS) keltirish, video qayta kodlanmaydi
+        if True:  # ovozni ijtimoiy tarmoq darajasiga keltirish (-14 LUFS), video qayta kodlanmaydi
             tmp = out_dir / "reels.norm.mp4"
             if subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(out_dir / "reels.mp4"), "-c:v", "copy",
                                "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
@@ -873,7 +980,8 @@ def make(kalit, brand=None, progress=None, cand=None, ovoz_id=None):
         nat = {"nom": name, "yaratildi": datetime.datetime.now().isoformat(timespec="seconds"), "daqiqa": None,
                "reels_soniya": round(D, 1), "reklama": False, "post": post, "hook": info["hook"],
                "manba": "avtovideo", "tur": c["tur"], "kalit": kalit, "ish_papka": str(proj),
-               "ovoz_belgi": dk.belgi}
+               "ovoz_belgi": dk.belgi, "ish": xarajat.joriy_ish(),
+               "tannarx": xarajat.video_tannarxi(xarajat.joriy_ish(), brand) if xarajat.joriy_ish() else None}
         json.dump(nat, open(out_dir / "natija.json", "w"), ensure_ascii=False, indent=1)
         config.update_state(lambda s: s.setdefault("avtovideo_qilingan", {}).__setitem__(kalit, name), brand)
         notify.send("Avto-video tayyor 🎞", f"{TURLAR[c['tur']]}: {c['nom']} ({D:.0f} s). Panel → Video zavod.", brand)
@@ -883,7 +991,7 @@ def make(kalit, brand=None, progress=None, cand=None, ovoz_id=None):
 
 
 # ---------------------------------------------------------------- avtomatik tanlash
-PRIORITY = {"natija": 0, "dars": 1, "qabul": 2, "ustoz": 3, "raqamlar": 4, "natijalar": 5}
+PRIORITY = {"natija": 0, "dars": 1, "qabul": 2, "ustoz": 3, "raqamlar": 4, "natijalar": 5, "maslahat": 6}
 
 
 def pick(brand=None, n=2, only=None):
@@ -902,8 +1010,11 @@ def pick(brand=None, n=2, only=None):
 
 
 def auto(brand=None):
-    """Rejalashtiruvchi: yangi natija darhol; haftalik kuni N ta video."""
-    cfg = config.load(brand)["avtovideo"]
+    """Rejalashtiruvchi: yangi natija darhol; haftalik kuni N ta video. Faqat ta'lim sohasida, faktlar fayli bo'lsa."""
+    full = config.load(brand)
+    if full.get("soha") != "talim" or not full.get("faktlar_fayli"):
+        return
+    cfg = full["avtovideo"]
     st = config.state(brand)
     now = datetime.datetime.now()
     todo = []

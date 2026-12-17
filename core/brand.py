@@ -1,12 +1,12 @@
 """Har bir AI so'roviga qo'shiladigan brend konteksti: kimmiz, nima taqiqlangan, tasdiqlangan raqamlar.
 
 Raqamlar (filial, kurs, narx, bo'sh joy) qo'lda yozilmaydi, ular `faktlar_fayli`dan olinadi.
-Shanghai School uchun bu eduly_deploy/skriptlar/markaz-malumot.json fayli. Uni yangilash uchun:
-`python3 backend/scripts/dump_script_facts.py`. SaaS'da bu fayl o'rniga mijozning o'z CRM ma'lumoti ulanadi.
+Ta'lim markazlari uchun (Shanghai School) bu Eduly'dan olingan markaz-malumot.json. Boshqa sohalarda
+faktlar fayli ixtiyoriy: bo'lmasa, AI raqam va narx yozmaydi.
 """
 import json, os
 
-from . import config
+from . import config, sohalar
 
 
 def som(n):
@@ -40,9 +40,22 @@ def facts_summary(path):
     return "\n".join(lines)
 
 
+def biznes(brand=None):
+    """Promptlarda "Sen <biznes>ning SMM strategisan" kabi ishlatiladi: 'o'quv markazi', 'restoran / kafe' ..."""
+    return sohalar.preset(config.load(brand).get("soha")).get("biznes", "biznes")
+
+
+def preset(brand=None):
+    return sohalar.preset(config.load(brand).get("soha"))
+
+
 def context(brand=None):
     cfg = config.load(brand)
-    parts = [f"BREND: {cfg['brend_nomi']} ({cfg['username']}, tel. {cfg['telefon']})", cfg.get("brend", "")]
+    aloqa = ", ".join(x for x in (cfg.get("username"), f"tel. {cfg['telefon']}" if cfg.get("telefon") else "") if x)
+    p = sohalar.preset(cfg.get("soha"))
+    parts = [f"BREND: {cfg['brend_nomi']}" + (f" ({aloqa})" if aloqa else ""),
+             f"Soha: {p['nom']}. Auditoriya: {p['auditoriya']}.", cfg.get("brend", ""),
+             f"Asosiy chaqiriq (CTA): {cfg['cta']['asosiy']}"]
     if cfg.get("taqiqlar"):
         parts.append("QAT'IY TAQIQLAR (buzilsa, matn yaroqsiz hisoblanadi):\n" + cfg["taqiqlar"])
     fs = facts_summary(cfg.get("faktlar_fayli", ""))

@@ -103,14 +103,15 @@ def caption(nat, cfg):
     return (head + html.escape(body, quote=False) + tail).strip()
 
 
-def _video_file(folder, nat, tmpdir):
+def _video_file(folder, nat, tmpdir, max_mb=None):
+    max_mb = max_mb or MAX_MB
     v = folder / (nat.get("video") or "reels.mp4")
-    if v.stat().st_size <= MAX_MB * 1e6:
+    if v.stat().st_size <= max_mb * 1e6:
         return v
     # 50 MB dan katta: Telegram uchun siqamiz (bitrate ni uzunlikka qarab hisoblaymiz)
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(v)],
                                capture_output=True, text=True).stdout.strip() or 60)
-    kbps = int((MAX_MB - 3) * 8000 / dur) - 128
+    kbps = int((max_mb - 3) * 8000 / dur) - 128
     out = Path(tmpdir) / "telegram.mp4"
     subprocess.run(["nice", "-n", "10", "ffmpeg", "-y", "-loglevel", "error", "-i", str(v), "-c:v", "libx264", "-b:v", f"{kbps}k",
                     "-maxrate", f"{kbps}k", "-bufsize", f"{kbps * 2}k", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(out)],

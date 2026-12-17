@@ -14,7 +14,8 @@ plan.json (in the project dir) — see ../SKILL.md "plan.json" for every field:
   "punches": [{"at": 7.1, "until": 9.0, "scale": 1.14}],
   "outro":   {"username": "@name", "avatar": "assets/brand/avatar.jpg", "cta": "Obuna bo'lish", "dur": 3.2},
   "logo":    "assets/brand/logo.png",
-  "music":   {"src": "assets/music.mp3", "volume": 0.12}
+  "music":   {"src": "assets/music.mp3", "volume": 0.12},
+  "vizual":  {"asosiy": "#c8161f", "asosiy_toq": "#8e1219", "ikkinchi": "#2f7bf6"}
 }
 """
 import html, json, os, subprocess, sys
@@ -31,6 +32,9 @@ def dur_of(p):
 def main():
     proj = os.path.abspath(sys.argv[1])
     plan = json.load(open(os.path.join(proj, "plan.json")))
+    global RED, RED_DARK, BLUE  # brend ranglari: plan.vizual (zavod sozlamalardan qo'yadi)
+    viz = plan.get("vizual") or {}
+    RED, RED_DARK, BLUE = viz.get("asosiy", RED), viz.get("asosiy_toq", RED_DARK), viz.get("ikkinchi", BLUE)
     words = json.load(open(os.path.join(proj, "assets/words.json")))
     D = round(dur_of(os.path.join(proj, "assets/source.mp4")), 3)
     os.makedirs(os.path.join(proj, "compositions"), exist_ok=True)

@@ -4,12 +4,26 @@
   fix("Мен ўқувчиман")           -> "Men o'quvchiman"
 Faqat til "uz" bo'lganda ishlatiladi: rus yoki ingliz videolarga tegilmaydi.
 """
-import re
+import os, re
 
 # Whisper'ga oldindan beriladigan namuna: o'zbek imlosi (o', g', sh, ch) va o'quv markazi atamalariga yo'naltiradi
 PROMPT = ("Assalomu alaykum. Bugun o'quvchilarga ingliz tili grammatikasini tushuntiraman: Present Perfect, Past Simple, "
           "IELTS, CEFR. Shanghai School o'quv markazida xitoy, koreys, arab va rus tillari, matematika kurslari bor. "
           "Bepul sinov darsiga yoziling, to'g'ri, qo'shimcha, g'alaba, shunday, chunki.")
+
+
+def prompt_for(cfg):
+    """Brendga mos Whisper ko'rsatmasi: o'zbek imlosi namunasi + brend nomi (nomni to'g'ri yozishi uchun)."""
+    nom = (cfg.get("brend_nomi") or "").strip()
+    if nom == "Shanghai School":
+        return PROMPT
+    return (f"Assalomu alaykum. Bugun {nom or 'biz'} haqida gaplashamiz. "
+            "O'zbekcha, to'g'ri, qo'shimcha, g'alaba, shunday, chunki, sifatli, buyurtma, narxi, mijozlarimiz.")
+
+
+def joriy():
+    """Ishlayotgan video uchun ko'rsatma (zavod/studio/uzun MA_WHISPER_PROMPT ni o'rnatadi; prep.py alohida jarayonda)."""
+    return os.environ.get("MA_WHISPER_PROMPT") or PROMPT
 
 LATIN = {
     "ö": "o'", "Ö": "O'", "ü": "u", "Ü": "U", "ş": "sh", "Ş": "Sh", "ç": "ch", "Ç": "Ch",

@@ -12,7 +12,7 @@ from pathlib import Path
 from core import config, notify
 
 ROOT = Path(__file__).resolve().parent
-from modules import kontent, meta, telegram_kanal, youtube, zaxira
+from modules import instagram, kontent, meta, sifat, tahlil, telegram_kanal, tg_bot, youtube, zaxira
 
 RETRY_MIN = 60
 
@@ -52,10 +52,43 @@ def tick(brand=None):
     # YouTube avto-yuklash yoqilgan bo'lsa, video tasdiqlangan zahoti navbatga tushadi.
     if new:
         config.update_state(lambda s: s.setdefault("korilgan_videolar", []).extend(new), brand)
+        for papka in new:   # sifat nazorati, keyin egasiga Telegramda ✅/❌ bilan
+            try:
+                res = sifat.papka_tekshir(papka, brand)
+                if res["baho"] == "xato":
+                    notify.log(f"Sifat nuqsoni: {papka}: {'; '.join(res['xatolar'])}", brand)
+            except Exception as e:  # noqa: BLE001
+                notify.log(f"Sifat tekshiruvi ishlamadi ({papka}): {e}", brand)
+            if cfg["telegram"].get("tasdiq", True) and tg_bot.tayyormi(brand):
+                try:
+                    tg_bot.tasdiqqa_yubor(papka, brand)
+                except Exception as e:  # noqa: BLE001
+                    notify.log(f"Telegram tasdiqqa yuborilmadi ({papka}): {e}", brand)
 
     # 2) YouTube navbati
     youtube.process_due(brand)
     telegram_kanal.process_due(brand)
+
+    # 2b) tahlil: kunlik kesim (o'sishni hisoblash uchun) va haftalik hisobot egaga
+    if sec.get("youtube_refresh_token") and st.get("tahlil_kesim") != now.date().isoformat():
+        if tahlil.kesim(brand):
+            config.update_state(lambda s: s.__setitem__("tahlil_kesim", now.date().isoformat()), brand)
+    th = cfg.get("tahlil") or {}
+    week = f"{now.isocalendar()[0]}-W{now.isocalendar()[1]:02d}"
+    if th.get("haftalik", True) and tg_bot.tayyormi(brand) and now.weekday() == int(th.get("kun", 0)) \
+            and now.strftime("%H:%M") >= th.get("vaqt", "09:00") and st.get("tahlil_hafta") != week:
+        config.update_state(lambda s: s.__setitem__("tahlil_hafta", week), brand)
+        try:
+            tg_bot.egaga(tahlil.matn(tahlil.hisobot(brand)), brand)
+        except Exception as e:  # noqa: BLE001
+            notify.log(f"Haftalik hisobot yuborilmadi: {e}", brand)
+        if sec.get("meta_token") and cfg["meta"].get("instagram_id"):
+            def ig_hafta(b=brand):   # AI tahlil bir necha daqiqa oladi: rejalashtiruvchini to'xtatmasin
+                try:
+                    tg_bot.egaga(instagram.matn(instagram.tahlil(b)), b)
+                except Exception as e:  # noqa: BLE001
+                    notify.log(f"Instagram haftalik tahlil ishlamadi: {e}", b)
+            threading.Thread(target=ig_hafta, daemon=True, name="ig-tahlil").start()
 
     # 3) Meta kunlik hisobot
     if sec.get("meta_token") and cfg["meta"].get("ad_account_id") and cfg["meta"].get("kunlik_hisobot"):

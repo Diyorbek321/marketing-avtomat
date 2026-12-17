@@ -141,10 +141,12 @@ nav::-webkit-scrollbar-thumb{background:#2a2d34;border-color:#111}
   <a href="#bosh" data-p="bosh"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Bosh sahifa</a>
   <a href="#zavod" data-p="zavod"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>Video zavod</a>
   <a href="#avtovideo" data-p="avtovideo"><svg viewBox="0 0 24 24"><path d="M11 3.5 12.9 8 17.5 10 12.9 12 11 16.5 9.1 12 4.5 10 9.1 8z"/><path d="M18.5 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg>Avto-video</a>
+  <a href="#musiqa" data-p="musiqa"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Musiqa</a>
   <div class="grp">Tarqatish</div>
   <a href="#youtube" data-p="youtube"><svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10.2 9.4 4.4 2.6-4.4 2.6z"/></svg>YouTube</a>
   <a href="#telegram" data-p="telegram"><svg viewBox="0 0 24 24"><path d="M21 4 3 11l6 2.5M21 4l-4 16-8-6.5M21 4 9 13.5V19l3-3.3"/></svg>Telegram kanal</a>
   <a href="#reklama" data-p="reklama"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg>Reklama (Meta)</a>
+  <a href="#tahlil" data-p="tahlil"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Tahlil</a>
   <a href="#kontent" data-p="kontent"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Kontent reja</a>
   <div class="grp">Tizim</div>
   <a href="#aioffice" data-p="aioffice"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9.5 13.5v.5M14.5 13.5v.5M9.5 17h5"/></svg>AI Office</a>
@@ -252,7 +254,8 @@ async zavod() {
       <video src="${fileUrl(v.papka, v.video || "reels.mp4")}" controls preload="metadata" poster="${v.fayllar.includes("muqova.jpg") ? fileUrl(v.papka, "muqova.jpg") : ""}"></video>
       <div><div class="row between" style="gap:6px;margin-bottom:6px">${hp}<div class="row" style="gap:6px">${hb}</div></div><div class="t">${esc(p.sarlavha || v.nom)}</div>
         ${v.tekshirish_kerak && v.holat === "yangi" ? `<div class="hint" style="color:var(--warn)">⚠️ AI mavzuni aniq tushunmagan: sarlavha va matnni tekshiring.</div>` : ""}
-        <div class="muted" style="font-size:13px">${esc(v.yaratildi?.replace("T", " ") || "")} · ${v.reels_soniya || "?"} s${v.daqiqa ? ` · ${v.daqiqa} daq montaj` : ""}</div>
+        <div class="muted" style="font-size:13px">${esc(v.yaratildi?.replace("T", " ") || "")} · ${v.reels_soniya || "?"} s${v.daqiqa ? ` · ${v.daqiqa} daq montaj` : ""}${v.tannarx?.chaqiruvlar ? ` · tannarx $${v.tannarx.jami_usd.toFixed(2)}` : ""}</div>
+        ${sifatBadge(v)}
         <div class="row" style="margin:10px 0;gap:6px">
           <a class="btn sm" href="${fileUrl(v.papka, v.video || "reels.mp4")}" download>⬇ ${v.format === "uzun" ? "Video" : "Reels"}</a>
           ${v.reklama ? `<a class="btn sm" href="${fileUrl(v.papka, "reklama.mp4")}" target="_blank">🎯 Reklama</a>` : ""}
@@ -263,7 +266,7 @@ async zavod() {
           <button class="sm" onclick="ytQueue('${esc(v.papka)}')">▶️ YouTube</button>
           ${v.telegram?.havola ? `<a class="btn sm" href="${esc(v.telegram.havola)}" target="_blank">✈️ Kanalda</a>` : `<button class="sm" onclick="tgQueue('${esc(v.papka)}')">✈️ Telegram</button>`}
           <button class="sm" onclick="metaDraft('${esc(v.papka)}')">🎯 Reklama qilish</button>
-          ${v.manba === "avtovideo" ? "" : `<button class="sm" onclick="davinci('${esc(v.papka)}', this)" title="DaVinci Resolve'da tahrirlash uchun timeline">🎬 DaVinci</button>`}
+          ${v.manba === "avtovideo" || v.manba === "studio" ? "" : `<button class="sm" onclick="davinci('${esc(v.papka)}', this)" title="DaVinci Resolve'da tahrirlash uchun timeline">🎬 DaVinci</button>`}
           <button class="sm" onclick="finder('tayyor','${esc(v.papka)}')">📁</button>
           <button class="sm" onclick="archive('${esc(v.papka)}')" title="Arxivga">🗑</button>
         </div></div></div>`;
@@ -273,7 +276,10 @@ async zavod() {
   <div class="card">
     <div class="drop" id="drop"><b>Videolarni shu yerga tashlang</b><div class="muted">yoki <a href="#" id="pick">kompyuterdan tanlang</a>. Bir nechta klip bitta videoga, nomi bo'yicha tartibda ulanadi.</div>
       <div class="row" style="justify-content:center;margin-top:14px"><input id="vname" placeholder="Video nomi, masalan: koreys-tili-1" style="max-width:320px">
-        <select id="vtur" style="max-width:300px"><option value="reels">Reels / Shorts (9:16, 15–90 s)</option><option value="uzun">Uzun YouTube video (16:9) + undan Shorts</option></select></div>
+        <select id="vtur" style="max-width:300px"><option value="reels">Reels / Shorts (9:16, 15–90 s)</option><option value="uzun">Uzun YouTube video (16:9) + undan Shorts</option><option value="studio">🎬 Shorts Studio: aralash kliplar + diktor + musiqa</option></select></div>
+      <div id="studioBox" style="display:none;max-width:640px;margin:12px auto 0;text-align:left">
+        <textarea id="vmavzu" rows="3" placeholder="Video nima haqida? Masalan: Koreys tili guruhimizning birinchi darsi. Ustoz o'quvchilar bilan tanishdi, diktor bepul sinov darsga chaqirsin." style="width:100%"></textarea>
+        <div class="muted" style="font-size:13px">Gapirgan joylar (intervyu, ustoz gapi) saqlanadi, oraliqlarni Brend Ovoz diktor ulaydi, musiqa <code>musiqa/</code> papkasidan olinadi. Kayfiyat bo'yicha papkalar: <code>musiqa/energik</code>, <code>iliq</code>, <code>tantanali</code>, <code>sokin</code>.</div></div>
       <input type="file" id="files" multiple accept="video/*" hidden></div>
     <div id="upl" class="hint"></div>
   </div>
@@ -364,35 +370,36 @@ async avtovideo() {
   const kun = ["Dushanba","Seshanba","Chorshanba","Payshanba","Juma","Shanba","Yakshanba"];
   const groups = {};
   A.royxat.forEach(c => (groups[c.tur_nomi] = groups[c.tur_nomi] || []).push(c));
-  return `<h1>Avto-video</h1><p class="sub">Suratga olmasdan, haqiqiy ma'lumotdan tayyor Reels: o'quvchi natijalari va ustozlar saytdan, guruhlar, jadval va narx faktlar faylidan olinadi. Tayyor video <a href="#zavod">Video zavod</a>dagi boshqa videolar qatoriga tushadi.</p>
-  <div class="card sec"><div class="row between"><h2>Faktlar fayli</h2>
+  const T = A.talim !== false;
+  return `<h1>Avto-video</h1><p class="sub">${T ? "Suratga olmasdan, haqiqiy ma'lumotdan tayyor Reels: o'quvchi natijalari va ustozlar saytdan, guruhlar, jadval va narx faktlar faylidan olinadi." : "Suratga olmasdan tayyor Reels: mavzuni yozasiz, AI ssenariy yozadi, diktor o'qiydi, animatsion video chiqadi (1–3 daqiqa)."} Tayyor video <a href="#zavod">Video zavod</a>dagi boshqa videolar qatoriga tushadi.</p>
+  ${T ? `<div class="card sec"><div class="row between"><h2>Faktlar fayli</h2>
     <div class="row">${old ? `<span class="pill bad">${A.faktlar_yoshi_kun ?? "?"} kun oldin yangilangan: eskirgan</span>` : `<span class="pill ok">${A.faktlar_yoshi_kun} kun oldin yangilangan</span>`}
     <button onclick="factsRefresh(this)">🔄 Faktlarni yangilash</button></div></div>
     <p class="hint">Qabul va raqamlar videolari faqat ${A.faktlar_chegara_kun} kundan yangi faktlar bilan yasaladi, eski raqam reklamaga chiqmasin. Yangilash prod bazadan faqat o'qiydi (1–2 daqiqa).</p>
     ${A.xatolar.map(x => `<p class="pill bad">${esc(x)}</p>`).join("")}
-  </div>
+  </div>` : ""}
   <div class="card sec"><div class="row between"><div><h2 style="margin:0">🎙 Diktor ovozi</h2><p class="hint">Shu sahifada yasaladigan hamma videolar shu ovoz bilan chiqadi. Har video uchun almashtirsangiz bo'ladi.</p></div>
     <div class="row"><select id="avovoz" style="min-width:320px" onchange="localStorage.avovoz=this.value"><option value="">⭐ Brend ovozi (Sozlamalardagi)</option><option value="yoq">🔇 Ovozsiz</option></select>
     <button onclick="avVoicePreview(this)">▶ Eshitish</button></div></div><div id="avovozplay"></div></div>
-  <div class="card sec"><h2>Mavzu bo'yicha animatsion dars</h2>
-    <p class="hint">Diktorli dars: qoida → misol → taqqoslash → test → xulosa. AI ssenariy yozadi, keyin video yasaladi (2–4 daqiqa).</p>
-    <div class="grid g3"><div style="grid-column:span 2"><label>Mavzu</label><input id="dm" placeholder="Masalan: Present Perfect qachon ishlatiladi"></div>
-    <div><label>Yo'nalish</label><input id="dy" placeholder="Ingliz tili"></div></div>
-    <div class="row" style="margin-top:12px"><button class="pri" onclick="avTopic(this)">Dars videosini yasash</button></div></div>
+  <div class="card sec"><h2>${T ? "Mavzu bo'yicha animatsion dars" : "Mavzu bo'yicha video"}</h2>
+    <p class="hint">${T ? "Diktorli dars: qoida → misol → taqqoslash → test → xulosa. AI ssenariy yozadi, keyin video yasaladi (2–4 daqiqa)." : "Foydali maslahat formati: savol → 2–3 maslahat → xato/to'g'ri → test → xulosa → sizning chaqirig'ingiz (CTA). Raqam va narxni AI o'ylab topmaydi."}</p>
+    <div class="grid g3"><div style="grid-column:span 2"><label>Mavzu</label><input id="dm" placeholder="${T ? "Masalan: Present Perfect qachon ishlatiladi" : "Masalan: Vizitka buyurtma qilishda 3 ta xato"}"></div>
+    <div><label>Yo'nalish</label><input id="dy" placeholder="${T ? "Ingliz tili" : "Mahsulot yoki xizmat"}"></div></div>
+    <div class="row" style="margin-top:12px"><button class="pri" onclick="avTopic(this)">${T ? "Dars videosini yasash" : "Video yasash"}</button></div></div>
   ${Object.entries(groups).map(([g, cs]) => `<div class="card sec"><h2>${esc(g)}</h2><table>
     ${cs.map(c => `<tr><td><b>${esc(c.nom)}</b><div class="hint">${esc(c.izoh)}</div></td>
       <td>${c.qilingan ? `<span class="pill ok">✓ yasalgan</span>` : c.eskirgan ? `<span class="pill warn">faktlar eski</span>` : `<span class="pill">yangi</span>`}</td>
       <td style="text-align:right">${c.eskirgan ? "" : `<button class="sm ${c.qilingan ? "" : "pri"}" onclick="avMake('${esc(c.kalit)}', this)">${c.qilingan ? "Qayta yasash" : "Yasash"}</button>`}</td></tr>`).join("")}
   </table></div>`).join("")}
-  <div class="card" id="form"><h2>Avtomatik rejim</h2>
-    <label class="chk"><input type="checkbox" data-k="avtovideo.yangi_natija_darhol" ${z.yangi_natija_darhol ? "checked" : ""}> Saytga yangi natija qo'shilishi bilan video yasash (soatiga tekshiradi)</label>
+  <div class="card" id="form"><h2>${T ? "Avtomatik rejim" : "Sozlama"}</h2>
+    ${T ? `<label class="chk"><input type="checkbox" data-k="avtovideo.yangi_natija_darhol" ${z.yangi_natija_darhol ? "checked" : ""}> Saytga yangi natija qo'shilishi bilan video yasash (soatiga tekshiradi)</label>
     <label class="chk"><input type="checkbox" data-k="avtovideo.haftalik" ${z.haftalik ? "checked" : ""}> Har hafta yangi videolar yasash</label>
     <div class="grid g3"><div><label>Qaysi kuni</label><select data-k="avtovideo.kun" data-num>${kun.map((d, i) => `<option value="${i}" ${+z.kun === i ? "selected" : ""}>${d}</option>`).join("")}</select></div>
     <div><label>Soat</label><input data-k="avtovideo.vaqt" value="${esc(z.vaqt)}"></div><div><label>Haftada nechta</label><input type="number" data-k="avtovideo.har_hafta" value="${z.har_hafta}"></div>
-    <div><label>Faktlar necha kungacha yangi hisoblanadi</label><input type="number" data-k="avtovideo.faktlar_max_kun" value="${z.faktlar_max_kun}"></div></div>
+    <div><label>Faktlar necha kungacha yangi hisoblanadi</label><input type="number" data-k="avtovideo.faktlar_max_kun" value="${z.faktlar_max_kun}"></div></div>` : ""}
     <label class="chk"><input type="checkbox" data-k="avtovideo.ovoz" ${z.ovoz !== false ? "checked" : ""}> Diktor ovozi (ElevenLabs, brend ovozi). Dars ~800 belgi, natija ~150 belgi oladi. Ovozni tanlash: <a href="#sozlamalar/ovoz">Sozlamalar → Ovoz</a></label>
-    <label class="chk"><input type="checkbox" data-k="avtovideo.narx_korsat" ${z.narx_korsat ? "checked" : ""}> Qabul videosida oylik narxni ko'rsatish</label>
-    <p class="hint">Fon musiqasi: <button class="sm" onclick="finder('musiqa')">musiqa/ papkasi</button>ga mp3 qo'ysangiz, videolarga qo'shiladi. Hozir faqat ovoz effektlari bor.</p>
+    ${T ? `<label class="chk"><input type="checkbox" data-k="avtovideo.narx_korsat" ${z.narx_korsat ? "checked" : ""}> Qabul videosida oylik narxni ko'rsatish</label>` : ""}
+    <p class="hint">Fon musiqasi <a href="#musiqa">Musiqa kutubxonasi</a>dan olinadi.</p>
     <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="pri" onclick="saveSettings()">Saqlash</button></div>
   </div>`;
 },
@@ -453,6 +460,13 @@ async sozlamalar(sub) {
     <div class="hint">Qayerdan olinadi: Qo'llanma 19-bo'lim. Kalit shu Mac'dagi maxfiy faylda saqlanadi.</div></div>`,
   brend: `<label>Brend nomi</label><input data-k="brend_nomi" value="${esc(z.brend_nomi)}">
     <div class="grid g2"><div><label>Instagram username</label><input data-k="username" value="${esc(z.username)}"></div><div><label>Telefon</label><input data-k="telefon" value="${esc(z.telefon)}"></div></div>
+    <div class="grid g2"><div><label>Soha</label><select data-k="soha">${Object.entries(S.sohalar || {}).map(([k, n]) => `<option value="${k}" ${z.soha === k ? "selected" : ""}>${esc(n)}</option>`).join("")}</select><div class="hint">AI ohangi, ssenariy rollari va standart chaqiriq shu sohaga moslanadi.</div></div>
+      <div><label>Asosiy chaqiriq (CTA)</label><input data-k="cta.asosiy" value="${esc(z.cta.asosiy)}"><div class="hint">Reklama oxiri va post matnida ishlatiladi.</div></div>
+      <div><label>Qisqa CTA (tugma, sarlavha)</label><input data-k="cta.qisqa" value="${esc(z.cta.qisqa)}"></div>
+      <div><label>Diktor aytadigan CTA</label><input data-k="cta.ovozli" value="${esc(z.cta.ovozli)}"></div></div>
+    <h3 style="margin-top:22px">Brend ranglari</h3>
+    <div class="grid g3">${[["asosiy","Asosiy (teg, hook)"],["asosiy_toq","Asosiy to'q"],["ikkinchi","Ikkinchi (tugma)"],["matn","Matn"],["fon","Fon"],["xira","Xira matn"]].map(([k, n]) => `<div><label>${n}</label><input type="color" data-k="vizual.${k}" value="${esc(z.vizual[k])}" style="height:42px;padding:4px"></div>`).join("")}</div>
+    <div class="hint">Videodagi teg, hook kartochkasi, subtitr ajratmasi va outro tugmasi shu ranglarda chiziladi.</div>
     <label>Brend haqida (AI har doim o'qiydi)</label><textarea data-k="brend" style="min-height:120px">${esc(z.brend)}</textarea><div class="hint">Kimmiz, ohang, asosiy taklif. Raqam yozmang: raqamlar faktlar faylidan olinadi.</div>
     <label>Qat'iy taqiqlar</label><textarea data-k="taqiqlar" style="min-height:170px">${esc(z.taqiqlar)}</textarea><div class="hint">AI bu gaplarni hech qachon yozmaydi. Har bir qoida alohida qatorda.</div>
     <label>Tasdiqlangan faktlar fayli</label><input data-k="faktlar_fayli" value="${esc(z.faktlar_fayli)}"><div class="hint">Kurslar, narxlar, bo'sh joylar shu JSON'dan olinadi. Yangilash: <code>python3 backend/scripts/dump_script_facts.py</code> (Qo'llanma 7-bo'lim).</div>
@@ -499,11 +513,20 @@ async sozlamalar(sub) {
   kontent: `<label class="chk"><input type="checkbox" data-k="kontent.haftalik" ${z.kontent.haftalik ? "checked" : ""}> Har hafta kontent rejani o'zi tuzsin</label>
     <div class="grid g3"><div><label>Qaysi kuni</label><select data-k="kontent.kun" data-num>${["Dushanba","Seshanba","Chorshanba","Payshanba","Juma","Shanba","Yakshanba"].map((d, i) => `<option value="${i}" ${+z.kontent.kun === i ? "selected" : ""}>${d}</option>`).join("")}</select></div>
     <div><label>Soat</label><input data-k="kontent.vaqt" value="${esc(z.kontent.vaqt)}"></div><div><label>Haftada nechta video</label><input type="number" data-k="kontent.postlar_soni" value="${z.kontent.postlar_soni}"></div></div>`,
-  telegram: `<label class="chk"><input type="checkbox" data-k="telegram.yoqilgan" ${z.telegram.yoqilgan ? "checked" : ""}> Hodisalar haqida Telegram'ga xabar yuborish</label>
+  telegram: `<h2>Telegram bot (tasdiqlash va xabarlar)</h2>
+    <div class="hint">1) Telegramda <b>@BotFather</b> → /newbot → nom va username bering → tokenni shu yerga qo'yib <b>Saqlash</b>. 2) Botingizni ochib <b>/start</b> bosing. 3) Pastda chiqqan ismingiz yonidagi <b>Ulash</b> tugmasini bosing. Har brend uchun alohida bot oching (boshqa joyda ishlatilgan bot ishlamaydi).</div>
+    <div class="card" style="margin:10px 0;background:var(--bg-2,#faf8f4)"><b>Shanghai Assistant (Eduly) boti orqali</b> — o'z bot ochish shart emas: video direktorning Eduly'ga ulangan Telegramiga keladi.
+      <div class="grid g2" style="margin-top:8px"><div><label>Relay kaliti ${set(m.relay_secret)}</label><input type="password" data-s="relay_secret" autocomplete="off" placeholder="serverdagi MARKETING_RELAY_SECRET"></div>
+      <div class="hint" style="align-self:end">Kalit qo'yilsa, pastdagi bot tokeni ishlatilmaydi. Server manzili: Eduly integratsiyasidagi api_url.</div></div></div>
     <div class="grid g2"><div><label>Bot tokeni ${set(m.telegram_bot_token)}</label><input type="password" data-s="telegram_bot_token" placeholder="123456:ABC..." autocomplete="off"></div>
-    <div><label>Chat ID ${set(m.telegram_chat_id)}</label><input data-s="telegram_chat_id" placeholder="-100... yoki 12345678"></div></div>
-    <div class="hint">@BotFather'dan bot oching, uni guruhga qo'shing va chat ID'ni oling. Qadamlar: Qo'llanma 6-bo'lim.</div>
-    <div class="row" style="margin-top:12px"><button onclick="tgTest()">Sinov xabari yuborish</button></div>
+    <div><label>Chat ID ${set(m.telegram_chat_id)}</label><input data-s="telegram_chat_id" placeholder="avtomatik: /start + Ulash"></div></div>
+    <div id="botbox" class="card" style="margin-top:12px;background:var(--bg-2,#faf8f4)">Bot holati tekshirilmoqda…</div>
+    <label class="chk"><input type="checkbox" data-k="telegram.tasdiq" ${z.telegram.tasdiq !== false ? "checked" : ""}> Yangi videoni menga ✅/❌ tugmalari bilan yuborsin (Telegramdan tasdiqlash)</label>
+    <label class="chk"><input type="checkbox" data-k="telegram.yoqilgan" ${z.telegram.yoqilgan ? "checked" : ""}> Hodisalar haqida ham xabar yuborsin (YouTube'ga chiqdi, xato va h.k.)</label>
+    <div class="grid g3"><div><label>Haftalik hisobot kuni</label><select data-k="tahlil.kun" data-num>${["Dushanba","Seshanba","Chorshanba","Payshanba","Juma","Shanba","Yakshanba"].map((d, i) => `<option value="${i}" ${+(z.tahlil?.kun ?? 0) === i ? "selected" : ""}>${d}</option>`).join("")}</select></div>
+    <div><label>Soat</label><input data-k="tahlil.vaqt" value="${esc(z.tahlil?.vaqt || "09:00")}"></div></div>
+    <label class="chk"><input type="checkbox" data-k="tahlil.haftalik" ${z.tahlil?.haftalik !== false ? "checked" : ""}> Har hafta tahlil hisobotini Telegramga yuborsin</label>
+    <div class="row" style="margin-top:12px"><button onclick="tgTest()">Sinov xabari yuborish</button><button onclick="botNavbat()">Tekshirilmagan videolarni yuborish</button></div>
     <h2 style="margin-top:28px">Kanalga video post</h2>
     <div class="grid g2"><div><label>Kanal</label><input data-k="telegram.kanal" value="${esc(z.telegram.kanal || "")}" placeholder="@shanghai_school"><div class="hint">Bot shu kanalda <b>admin</b> bo'lishi va "Post joylash" huquqiga ega bo'lishi kerak. Bot tokeni yuqoridagi bilan bir xil.</div></div>
     <div><label>Chiqish vaqtlari (vergul bilan)</label><input data-k="telegram.kanal_vaqtlari" data-list value="${esc((z.telegram.kanal_vaqtlari || []).join(", "))}" placeholder="09:00, 19:00"></div></div>
@@ -513,6 +536,44 @@ async sozlamalar(sub) {
   return `<h1>Sozlamalar</h1><p class="sub">Kalit va tokenlar shu kompyuterda, faqat egasi o'qiy oladigan faylda saqlanadi. Ekranda ko'rsatilmaydi.</p>
   <div class="tabs">${tabs.map(([k, n]) => `<button class="${k === t ? "on" : ""}" onclick="location.hash='sozlamalar/${k}'">${n}</button>`).join("")}</div>
   <div class="card" id="form">${body}<div class="row" style="margin-top:22px;justify-content:flex-end"><button class="pri" onclick="saveSettings()">Saqlash</button></div></div>`;
+},
+
+async tahlil(sub) {
+  const tabs = `<div class="tabs">${[["", "Umumiy (YouTube va xarajat)"], ["instagram", "📸 Instagram AI-tahlil"]].map(([k, n]) => `<button class="${(sub || "") === k ? "on" : ""}" onclick="location.hash='tahlil${k ? "/" + k : ""}'">${n}</button>`).join("")}</div>`;
+  if (sub === "instagram") return tabs + await igTahlilHtml();
+  let h;
+  try { h = await api("/api/tahlil?kun=" + (localStorage.tkun || 7)); } catch (e) { return `<h1>Tahlil</h1><div class="card">${esc(e.message)}</div>`; }
+  const yt = h.youtube, x = h.xarajat, z = h.zanjir;
+  const st = (n, l) => `<div class="card stat"><div><b>${n}</b><span>${l}</span></div></div>`;
+  const plus = n => n == null ? "—" : "+" + n.toLocaleString("ru-RU");
+  const rows = (yt?.videolar || []).map(v => `<tr><td><a href="https://youtube.com/shorts/${esc(v.id)}" target="_blank">${esc(v.sarlavha.slice(0, 70))}</a>${v.maxfiylik !== "public" ? ` <span class="pill warn">${esc(v.maxfiylik)}</span>` : ""}</td><td>${esc(v.sana)}</td><td><b>${v.korish}</b></td><td>${v.layk}</td><td>${v.izoh}</td><td>${v.tannarx != null ? "$" + v.tannarx.toFixed(2) : "—"}</td></tr>`).join("");
+  return tabs + `<div class="row between"><div><h1>Tahlil</h1><p class="sub">${esc(h.davr)} · qaysi video ko'rildi, qanchaga tushdi, zanjir qayerda to'xtayapti.</p></div>
+    <div class="row"><select onchange="localStorage.tkun=this.value;render()">${[7, 30, 90].map(k => `<option value="${k}" ${+(localStorage.tkun || 7) === k ? "selected" : ""}>${k} kun</option>`).join("")}</select><button onclick="tahlilYubor()">✈️ Telegramga yuborish</button></div></div>
+  <div class="grid g4">
+    ${st(yt ? yt.kanal.obunachi.toLocaleString("ru-RU") : "—", "YouTube obunachi " + (yt ? plus(yt.davr_obunachi) : ""))}
+    ${st(yt ? plus(yt.davr_korish) : "—", "ko'rish shu davrda")}
+    ${st("$" + x.jami_usd.toFixed(2), `xarajat · ${x.videolar} ta video`)}
+    ${st(x.ming_korish_usd != null ? "$" + x.ming_korish_usd.toFixed(2) : "—", "1000 ko'rish narxi")}
+  </div>
+  ${h.youtube_xato ? `<div class="card" style="color:var(--bad)">YouTube: ${esc(h.youtube_xato)}</div>` : ""}
+  ${yt && yt.davr_korish == null ? `<div class="hint">O'sish (+) ko'rsatkichlari kunlik kesim yig'ilgach chiqadi: ertadan boshlab.</div>` : ""}
+  <div class="card sec"><h2>Zanjir</h2><div class="grid g4">
+    ${st(z.yaratildi, "video yaratildi (davr)")}${st(z.yangi, "tekshirilmagan")}${st(z.tasdiqlangan, "tasdiqlangan")}${st(z.rad, "rad etilgan")}</div>
+    ${z.sifat_xato ? `<p style="color:var(--bad)">❌ ${z.sifat_xato} ta videoda sifat nuqsoni bor (Video zavodda belgilangan).</p>` : ""}
+    ${z.yangi ? `<p>👉 ${z.yangi} ta video sizning tasdig'ingizni kutmoqda: <a href="#zavod">Video zavod</a> yoki Telegram bot (/navbat).</p>` : ""}</div>
+  <div class="card sec"><h2>YouTube videolari</h2>${rows ? `<table><tr><th>Video</th><th>Sana</th><th>Ko'rish</th><th>Layk</th><th>Izoh</th><th>Tannarx</th></tr>${rows}</table>` : `<p class="muted">Hali video yo'q.</p>`}</div>
+  <div class="card sec"><h2>Xarajat xizmatlar bo'yicha</h2>${Object.entries(x.xizmatlar).map(([k, v]) => `<div class="row between"><span>${esc(k)}</span><b>$${v.toFixed(2)}</b></div>`).join("") || `<p class="muted">Bu davrda xarajat yo'q.</p>`}
+    <div class="hint">Telegram kanal ko'rishlari Bot API orqali berilmaydi, shuning uchun bu yerda yo'q.</div></div>`;
+},
+
+async musiqa() {
+  const r = await api("/api/musiqa");
+  const box = Object.entries(r.kayfiyatlar).map(([k, n]) => `<div class="card"><div class="row between"><h3>${esc(n)}</h3><span class="pill">${(r.treklar[k] || []).length} ta</span></div>
+    ${(r.treklar[k] || []).map(t => `<div class="row between" style="gap:8px;margin:6px 0"><span style="font-size:13px">${esc(t.fayl)} <span class="muted">${t.soniya} s</span></span><button class="sm" onclick="musiqaOchir('${k}','${esc(t.fayl)}')">🗑</button></div>`).join("") || `<p class="muted" style="font-size:13px">Bo'sh: videolar boshqa kayfiyatdan oladi.</p>`}
+    <label class="btn sm" style="margin-top:8px;cursor:pointer">＋ Trek qo'shish<input type="file" accept="audio/*" multiple style="display:none" onchange="musiqaQosh('${k}', this)"></label></div>`).join("");
+  return `<h1>Musiqa kutubxonasi</h1><p class="sub">Videolar fon musiqasini shu yerdan oladi (jami ${r.jami} ta). Qo'shilgan trek avtomatik bir xil balandlikka keltiriladi, boshidagi jimlik kesiladi.</p>
+  <div class="hint" style="margin-bottom:14px">⚠️ Faqat ishlatishga huquqingiz bor musiqani qo'shing: o'zingizniki, royalty-free (masalan YouTube Audio Library, Pixabay Music) yoki sotib olingan. Mashhur qo'shiqlar Instagram/YouTube'da videoni ovozsiz qilib qo'yadi.</div>
+  <div class="grid g2">${box}</div>`;
 },
 
 async qollanma() {
@@ -536,6 +597,7 @@ async function render() {
     if (p === "zavod") bindDrop();
     if (p === "sozlamalar" && sub === "ovoz") loadOvoz();
     if (p === "sozlamalar" && sub === "zaxira") loadZaxira();
+    if (p === "sozlamalar" && sub === "telegram") botBox();
     if (p === "avtovideo") loadAvVoices();
     if (p === "reklama" && H.ulanishlar.meta) loadInsights();
   } catch (e) { $("#main").innerHTML = `<div class="card"><h2>Xato</h2><p>${esc(e.message)}</p></div>`; }
@@ -551,6 +613,10 @@ let uploading = false;
 function bindDrop() {
   const d = $("#drop"), inp = $("#files");
   $("#pick").onclick = e => { e.preventDefault(); inp.click(); };
+  const vt = $("#vtur"), sb = $("#studioBox");
+  if (localStorage.vtur) vt.value = localStorage.vtur;
+  const sync = () => { sb.style.display = vt.value === "studio" ? "block" : "none"; localStorage.vtur = vt.value; };
+  vt.onchange = sync; sync();
   inp.onchange = () => upload([...inp.files]);
   d.ondragover = e => { e.preventDefault(); d.classList.add("on"); };
   d.ondragleave = () => d.classList.remove("on");
@@ -562,6 +628,7 @@ async function upload(files) {
   const name = ($("#vname").value.trim() || "video-" + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")).replace(/[^A-Za-z0-9_\-]+/g, "-");
   uploading = true;
   try {
+    if ($("#vtur").value === "studio") await api("/api/studio/mavzu", {papka: name, matn: $("#vmavzu").value.trim()});
     for (const [i, f] of files.sort((a, b) => a.name.localeCompare(b.name)).entries()) {
       $("#upl").textContent = `Yuklanmoqda ${i + 1}/${files.length}: ${f.name} (${(f.size / 1e6).toFixed(0)} MB)…`;
       const r = await fetch(`/api/yuklash?papka=${encodeURIComponent(name)}&fayl=${encodeURIComponent(f.name)}&tur=${$("#vtur").value}`, {method: "PUT", body: f});
@@ -666,6 +733,68 @@ async function oneScript() {
   } catch (e) { $("#sres").textContent = ""; toast(e.message, true); }
 }
 async function aiTest() { $("#aires").textContent = "Tekshirilmoqda…"; await saveSettings(true); try { const r = await api("/api/ai/test", {}); $("#aires").textContent = "✅ " + r.javob; } catch (e) { $("#aires").textContent = "❌ " + e.message; } }
+function sifatBadge(v) {
+  const s = v.sifat; if (!s) return "";
+  const c = {yaxshi: "ok", ogoh: "warn", xato: "bad"}[s.baho], t = {yaxshi: "Sifat: yaxshi", ogoh: "Sifat: e'tibor bering", xato: "Sifat: nuqson"}[s.baho];
+  const items = [...(s.xatolar || []), ...(s.ogohlar || [])];
+  return `<div style="margin:6px 0"><span class="pill ${c}" title="${esc(items.join("\n"))}"><span class="dot"></span>${t}</span>${items.length ? `<div class="hint" style="margin-top:4px">${items.slice(0, 3).map(esc).join("<br>")}</div>` : ""}</div>`;
+}
+async function botBox() {
+  const el = $("#botbox"); if (!el) return;
+  try {
+    const b = await api("/api/bot");
+    if (!b.token) { el.innerHTML = `<span class="muted">Bot tokeni hali kiritilmagan.</span>`; return; }
+    if (b.relay) { el.innerHTML = `<b>Shanghai Assistant</b> (Eduly server orqali) · ${pill(true, "Relay yoqilgan")}<div class="hint" style="margin-top:6px">Videolar Eduly'ga ulangan direktor (SUPER_ADMIN) Telegramiga keladi.</div>`; return; }
+    if (b.xato) { el.innerHTML = `<span style="color:var(--bad)">❌ ${esc(b.xato)}</span>`; return; }
+    const k = b.kutilayotgan;
+    el.innerHTML = `<b>@${esc(b.username)}</b> · ${b.chat ? pill(true, "Egasiga ulangan") : pill(false, "", "Ulanmagan")}
+      ${!b.chat ? (k ? `<div class="row" style="margin-top:10px;gap:10px"><span>/start yozdi: <b>${esc(k.ism)}</b>${k.username ? " (@" + esc(k.username) + ")" : ""}</span><button class="sm pri" onclick="botUlash()">Ulash</button></div>`
+        : `<div class="hint" style="margin-top:8px">Telegramda <a href="https://t.me/${esc(b.username)}" target="_blank">@${esc(b.username)}</a> ni oching va <b>/start</b> bosing, keyin bu sahifani yangilang.</div>`) : ""}`;
+  } catch (e) { el.textContent = e.message; }
+}
+async function botUlash() { try { const r = await api("/api/bot/ulash", {}); toast("✅ Ulandi: " + (r.ism || "")); render(); } catch (e) { toast(e.message, true); } }
+async function botNavbat() { try { const r = await api("/api/bot/navbat", {}); const n = await waitTask(r.vazifa); toast(`✈️ ${n.filter(x => x.yuborildi).length} ta video yuborildi`); } catch (e) { toast(e.message, true); } }
+async function igTahlilHtml() {
+  const r = await api("/api/instagram/tahlil");
+  const head = `<div class="row between"><div><h1>Instagram AI-tahlil</h1><p class="sub">Nega Reels tavsiyaga chiqmayapti, nima yetishmayapti va nima qilish kerak: haqiqiy statistika + videolarning o'zi asosida. Har dushanba o'zi yangilanadi.</p></div>
+    <div class="row">${r.oxirgi ? `<button onclick="igYubor()">✈️ Telegramga</button>` : ""}<button class="pri" onclick="igYangila(this)" ${r.tayyor ? "" : "disabled"}>🔍 Hozir tahlil qilish</button></div></div>`;
+  if (!r.tayyor) return head + `<div class="card"><h2>Instagram ulanmagan</h2><p>Buning uchun Meta tokeni va Instagram akkaunt kerak: <a href="#sozlamalar/meta">Sozlamalar → Meta reklama</a> (Qo'llanma 5-bo'lim). Token uchun ruxsatlar: <code>instagram_basic</code>, <code>instagram_manage_insights</code>, <code>pages_read_engagement</code>, <code>pages_show_list</code>.</p></div>`;
+  const t = r.oxirgi;
+  if (!t) return head + `<div class="card"><p>Hali tahlil qilinmagan. «Hozir tahlil qilish» tugmasini bosing (2–5 daqiqa).</p></div>`;
+  const a = t.ai || {}, u = t.umumiy || {}, q = (t.akkaunt || {}).qamrov || {};
+  const st = (n, l) => `<div class="card stat"><div><b>${n}</b><span>${l}</span></div></div>`;
+  const pc = v => v == null ? "—" : Math.round(v * 100) + "%";
+  const bc = {yaxshi: "ok", "o'rtacha": "warn", yomon: "bad"}[a.tavsiyaga_chiqish?.baho] || "";
+  const og = {yuqori: "bad", "o'rta": "warn", past: ""};
+  const rows = (t.reels || []).map(x => `<tr><td><a href="${esc(x.havola)}" target="_blank">${esc((x.izoh || "").slice(0, 60) || x.id)}</a>${x.bizniki ? ` <span class="pill">${esc(x.bizniki.manba || "bizniki")}</span>` : ""}</td><td>${esc(x.sana)}</td><td><b>${x.korish ?? "—"}</b></td><td>${x.metrika?.reels_skip_rate ?? "—"}${x.metrika?.reels_skip_rate != null ? "%" : ""}</td><td>${x.ortacha_korish_s ?? "—"} s${x.video?.soniya ? " / " + x.video.soniya + " s" : ""}</td><td>${x.saqlash_ulashish_1000 ?? "—"}</td></tr>`).join("");
+  return head + `<p class="muted" style="font-size:13px">Oxirgi tahlil: ${esc(t.vaqt.replace("T", " "))} · ${u.reels_soni} ta Reels · ${t.kun} kun</p>
+  <div class="card sec"><h2>${esc(a.bir_jumla || "")}</h2>${a.tavsiyaga_chiqish ? `<p><span class="pill ${bc}"><span class="dot"></span>Tavsiyaga chiqish: ${esc(a.tavsiyaga_chiqish.baho)}</span> ${esc(a.tavsiyaga_chiqish.izoh || "")}</p>` : ""}</div>
+  <div class="grid g4">${st(pc(q.begona_ulush), "obunachi bo'lmaganlarga yetish")}${st(u.median_skip_rate != null ? u.median_skip_rate + "%" : "—", "3 s da o'tkazib yuborish (median)")}${st(pc(u.median_korib_tugatish), "ko'rib tugatish (median)")}${st(u.median_saqlash_ulashish_1000 ?? "—", "saqlash+ulashish / 1000 qamrov")}</div>
+  <div class="grid g2">
+    <div class="card sec"><h2>Asosiy sabablar</h2>${(a.asosiy_sabablar || []).map(x => `<p><span class="pill ${og[x.ogirlik] || ""}">${esc(x.ogirlik || "")}</span> <b>${esc(x.sabab)}</b><br><span class="muted">${esc(x.dalil || "")}</span></p>`).join("")}</div>
+    <div class="card sec"><h2>Nima yetishmayapti</h2><ul>${(a.yetishmayotgan || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      ${(a.tekshirish_kerak || []).length ? `<h3>🔎 Qo'lda tekshiring</h3><ul>${a.tekshirish_kerak.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div></div>
+  <div class="card sec"><h2>Tavsiyalar</h2>${(a.tavsiyalar || []).map((x, i) => `<div style="margin-bottom:14px"><b>${i + 1}. ${esc(x.nima)}</b><div class="muted">${esc(x.nega || "")}</div><div>${esc(x.qanday || "")}</div>${x.kutilgan_natija ? `<div class="hint">📈 ${esc(x.kutilgan_natija)}</div>` : ""}</div>`).join("")}</div>
+  <div class="card sec"><h2>Kontent g'oyalar</h2><table><tr><th>Mavzu</th><th>Ilmoq (0–2 s)</th><th>Format</th><th></th></tr>${(a.kontent_goyalar || []).map(g => `<tr><td><b>${esc(g.mavzu)}</b><div class="hint">${esc(g.nega || "")}</div></td><td>«${esc(g.ilmoq)}»</td><td>${esc(g.format || "")}</td><td><button class="sm pri" onclick='igGoya(${JSON.stringify(g.mavzu).replace(/'/g, "&#39;")}, this)'>🎞 Video yasash</button></td></tr>`).join("")}</table></div>
+  <div class="grid g2"><div class="card sec"><h2>✅ Eng yaxshilari nega ishladi</h2>${(a.eng_yaxshi || []).map(x => `<p>${esc(x.nega_ishladi)}</p>`).join("")}</div>
+    <div class="card sec"><h2>❌ Eng yomonlari nega ishlamadi</h2>${(a.eng_yomon || []).map(x => `<p>${esc(x.nega_ishlamadi)}</p>`).join("")}</div></div>
+  <div class="card sec"><h2>Keyingi hafta</h2><ol>${(a.keyingi_hafta || []).map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>
+  <div class="card sec"><h2>Reels statistikasi</h2><table><tr><th>Video</th><th>Sana</th><th>Ko'rish</th><th>3 s skip</th><th>O'rt. ko'rish</th><th>Saqlash+ulashish/1000</th></tr>${rows}</table></div>`;
+}
+async function igYangila(btn) { btn.disabled = true; try { const r = await api("/api/instagram/tahlil", {}); await waitTask(r.vazifa, m => btn.textContent = m.slice(0, 40)); toast("✅ Tahlil tayyor"); render(); } catch (e) { toast(e.message, true); btn.disabled = false; btn.textContent = "🔍 Hozir tahlil qilish"; } }
+async function igYubor() { try { await api("/api/instagram/yubor", {}); toast("✈️ Telegramga yuborildi"); } catch (e) { toast(e.message, true); } }
+async function igGoya(mavzu, btn) { btn.disabled = true; try { const r = await api("/api/avtovideo/mavzu", {mavzu, yonalish: ""}); await waitTask(r.vazifa, m => btn.textContent = m.slice(0, 26)); toast("🎞 Video tayyor: Video zavodda tekshiring"); btn.textContent = "✓ Yasaldi"; } catch (e) { toast(e.message, true); btn.disabled = false; btn.textContent = "🎞 Video yasash"; } }
+async function tahlilYubor() { try { await api("/api/tahlil/yubor", {}); toast("✈️ Hisobot Telegramga yuborildi"); } catch (e) { toast(e.message, true); } }
+async function musiqaQosh(k, inp) {
+  for (const f of inp.files) {
+    toast(`⏳ ${f.name} qo'shilmoqda…`);
+    const r = await fetch(`/api/musiqa?kayfiyat=${k}&fayl=${encodeURIComponent(f.name)}`, {method: "PUT", body: f});
+    const j = await r.json().catch(() => ({xato: "Server javobi noto'g'ri"}));
+    if (!r.ok || j.xato) toast(`${f.name}: ${j.xato || r.statusText}`, true); else toast(`✅ ${j.fayl} (${j.soniya} s)`);
+  }
+  render();
+}
+async function musiqaOchir(k, f) { if (!await ask("Trekni o'chirish", `${esc(f)} kutubxonadan o'chiriladi.`, "O'chirish")) return; await api("/api/musiqa/ochir", {kayfiyat: k, fayl: f}); render(); }
 async function tgTest() { await saveSettings(true); try { const r = await api("/api/telegram/test", {}); toast(r.ok ? "✅ Xabar yuborildi" : "Yuborilmadi", !r.ok); } catch (e) { toast(e.message, true); } }
 async function avMake(kalit, btn) {
   btn.disabled = true; btn.textContent = "Yasalmoqda…";

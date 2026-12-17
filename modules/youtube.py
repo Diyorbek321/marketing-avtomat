@@ -178,6 +178,12 @@ def process_due(brand=None, force_id=None):
             real = (d.get("status") or {}).get("privacyStatus")
             config.update_state(lambda st: mark(st, holat="yuklandi", video_id=vid, maxfiylik=real,
                                                 yuklandi=datetime.datetime.now().isoformat(timespec="minutes")), brand)
+            try:   # tahlil uchun: video qaysi YouTube id bilan chiqqani natija.json da ham tursin
+                nf = vdir / "tayyor" / item["papka"] / "natija.json"
+                nat = json.load(open(nf)); nat["youtube_id"] = vid
+                json.dump(nat, open(nf, "w"), ensure_ascii=False, indent=1)
+            except (OSError, ValueError):
+                pass
             extra = ""
             if real and real != cfg["youtube"].get("maxfiylik", "public"):
                 extra = f" Diqqat: YouTube videoni '{real}' qilib qo'ydi (API audit hali o'tmagan, Qo'llanma 4.6)."

@@ -138,7 +138,7 @@ System User "robot foydalanuvchi" hisoblanadi. Uning tokeni muddati tugamaydi va
 4. System User sahifasida **Generate token** ni bosing:
    - App: `Shanghai Marketing Avtomat`
    - Token expiration: **Never**
-   - Permissions: `ads_management`, `ads_read`, `business_management`, `pages_show_list`, `pages_read_engagement`, `pages_manage_ads`, `pages_manage_metadata`, `instagram_basic`, `instagram_manage_messages`
+   - Permissions: `ads_management`, `ads_read`, `business_management`, `pages_show_list`, `pages_read_engagement`, `pages_manage_ads`, `pages_manage_metadata`, `instagram_basic`, `instagram_manage_messages`, `instagram_manage_insights`, `instagram_manage_comments` (oxirgi ikkitasi — AI Office'dagi Nigora Instagram statistikasini o'qishi uchun)
 5. **Generate** ni bosing va tokenni nusxa oling. U `EAA` bilan boshlanadi va faqat bir marta ko'rsatiladi.
 
 ### 5.4. Panelda ulash
@@ -559,3 +559,36 @@ Tasdiqlangan video kanalga sarlavha (qalin), post matni va heshteglar bilan, muq
 - Faqat tasdiqlangan video chiqadi.
 - 50 MB dan katta video avtomatik siqiladi.
 - Izoh (caption) 1024 belgigacha: uzun matn oxiridan qisqartiriladi.
+
+## 23. Shorts Studio (aralash kliplar + diktor + musiqa)
+
+Telefonda olingan raw kliplarni tashlaysiz, tizim o'zi tanlaydi, kesadi, diktor ovozini va musiqani qo'shadi.
+
+**Qanday ishlatiladi:** Panel → Video zavod → turi **"🎬 Shorts Studio"** → izoh maydoniga video nima haqida ekanini yozing
+(masalan: "Koreys tili guruhining birinchi darsi, diktor bepul sinov darsga chaqirsin") → kliplarni tashlang.
+Papka orqali: `kirish-studio/<nom>/` ichiga kliplar va ixtiyoriy `mavzu.txt`.
+
+**Nima bo'ladi (5–10 daqiqa):**
+1. Har klip 9:16 ga keltiriladi, nutq matnga aylantiriladi, har soniyadan bitta kadr olinadi.
+2. AI kadrlarni KO'RIB va gaplarni o'qib ssenariy tuzadi. Ssenariy uch xil blokdan iborat:
+   - **nutq**: odamning o'z gapi, asl ovozda (ustoz, o'quvchi intervyusi);
+   - **diktor**: Brend Ovoz o'qiydigan matn, ustiga mos lavhalar qo'yiladi;
+   - **lavha**: musiqa ostidagi qisqa tez montaj (masalan, boshida).
+3. Diktor matni ElevenLabs'da ovozga aylanadi (bitta video uchun taxminan 300 belgi). Kadrlar ovoz uzunligiga moslab kesiladi.
+4. Musiqa diktor yoki odam gapirganda avtomatik pasayadi, gap tugaganda yana ko'tariladi.
+5. Hook, so'zma-so'z subtitr, logo va outro qo'shiladi: oddiy zavod bilan bir xil uslubda.
+
+**Musiqa:** `musiqa/` papkasiga royalty-free mp3 tashlang. AI videoning kayfiyatini tanlaydi va shu nomdagi papkadan trek oladi:
+`musiqa/energik`, `musiqa/iliq`, `musiqa/tantanali`, `musiqa/sokin`. Bunday papka bo'lmasa, `musiqa/` dagi istalgan trek olinadi.
+Musiqa umuman bo'lmasa, video musiqasiz chiqadi va bu logda yoziladi.
+
+**Natija:** `tayyor/<nom>/`: reels.mp4, ssenariy.txt (qaysi blok, qaysi kadr), post.txt, subtitr.srt, muqova.jpg.
+Oddiy videolar kabi ✅ tasdiqlanmaguncha hech qayerga chiqmaydi.
+
+**Qayta montaj:** tahlil (eng uzoq qism) saqlanadi. Ssenariy yoqmasa:
+`.venv/bin/python -m modules.studio --qayta ~/video-loyihalar/zavod/ish/studio-<nom>-<vaqt>`
+(AI yangi ssenariy yozadi; ish papkadagi `mavzu.txt`ni o'zgartirib, boshqa yo'nalish berish mumkin).
+
+**Yaxshi natija uchun:** har klip 3–30 soniya bo'lsin; lavhalarda kamera barqaror tursin; gapirgan joyni mikrofonga yaqin oling;
+bitta videoga 4–15 ta klip yetarli (24 tadan ko'pi olinmaydi). Sozlamalar (`sozlamalar.json` → `studio`): `uzunlik_min`/`uzunlik_max`
+(soniya, standart 25–50), `musiqa_ovozi` (0.35), `atrof_ovozi` (diktor ostidagi klip ovozi, 0.12), `cta`.

@@ -9,7 +9,7 @@ from core import ai, brand as brandctx, config, notify
 
 RULES = """SSENARIY STANDARTI:
 - Har video BITTA maqsadga ishlaydi. Turlar va ulushi: NATIJA (ishonch, 20%), MINI-DARS (saqlash, 25%), TREND (ulashish, 20%),
-  HISSIY (ota-ona, 15%), SAHNA ORTIDA (obuna, 10%), TAKLIF (sotuv, 10%, har 5-6 videoda 1 ta).
+  HISSIY (mijoz hikoyasi, 15%), SAHNA ORTIDA (obuna, 10%), TAKLIF (sotuv, 10%, har 5-6 videoda 1 ta).
 - Tuzilma (60 s uchun): 0-3 s ILMOQ (savol, da'vo yoki kutilmagan kadr) -> 3-10 s VA'DA -> 10-25 s 1-BLOK ->
   25-30 s QAYTA ILMOQ ("Lekin eng qizig'i bu emas") -> 30-45 s 2-BLOK (kuchliroq) -> 45-55 s BURILISH -> 55-60 s CTA (bitta harakat).
 - Har 2-3 soniyada kadr, rakurs yoki ekran yozuvi o'zgarsin. Gapiruvchi 5 soniyadan ortiq bir rakursda turmasin.
@@ -20,14 +20,18 @@ SCHEMA = """{
   "hafta": "2026-W50",
   "maqsad": "bu haftaning asosiy marketing maqsadi (1 jumla)",
   "kunlar": [
-    {"sana": "2026-12-14", "kun": "Dushanba", "tur": "MINI-DARS", "format": "Reels 45 s", "yonalish": "Ingliz tili",
+    {"sana": "2026-12-14", "kun": "Dushanba", "tur": "MINI-DARS", "format": "Reels 45 s", "yonalish": "mahsulot yoki xizmat yo'nalishi",
      "mavzu": "...", "ilmoq": "birinchi 3 soniyada aytiladigan jumla", "ekran_yozuvi": "hook kartochka matni",
      "ssenariy": [{"vaqt": "0-3", "kadr": "nima ko'rinadi", "matn": "so'zma-so'z gap"}],
-     "cta": "bitta harakat", "kim_gapiradi": "ustoz / o'quvchi / administrator",
+     "cta": "bitta harakat", "kim_gapiradi": "__KIM__",
      "suratga_olish": "joy, rekvizit, nechta rakurs", "post_matni": "Instagram post matni", "heshteglar": ["#..."],
      "olchov": "bu video qaysi ko'rsatkich bilan baholanadi"}
   ]
 }"""
+
+
+def schema(brand=None):
+    return SCHEMA.replace("__KIM__", brandctx.preset(brand).get("kim_gapiradi", "egasi / xodim / mijoz"))
 
 
 def week_plan(brand=None, start=None, count=None):
@@ -44,20 +48,20 @@ def week_plan(brand=None, start=None, count=None):
             pass
     tayyor = sorted((config.video_dir(cfg) / "tayyor").glob("*/natija.json"))[-10:]
     recent = [json.load(open(p)).get("post", {}).get("sarlavha", "") for p in tayyor]
-    prompt = f"""Sen o'quv markazining SMM strategi va ssenariy muallifisan.
+    prompt = f"""Sen {brandctx.biznes(brand)} uchun ishlaydigan SMM strategi va ssenariy muallifisan.
 {brandctx.context(brand)}
 
 {RULES}
 
 Vazifa: {days[0]:%Y-%m-%d} dan boshlanadigan hafta uchun {count} ta video uchun kontent reja tuz (sanalar: {', '.join(d.isoformat() for d in days)}).
-- Yo'nalishlarni lidlar eng ko'p so'ragan kurslarga va bo'sh joyi ko'p kurslarga moslab tanla.
+- Yo'nalishlarni mijozlar eng ko'p so'ragan va brend eng ko'p sotmoqchi bo'lgan mahsulot/xizmatlarga moslab tanla (faktlar bo'lsa, ulardan foydalan).
 - Takrorlanmasin. Oldingi haftalardagi mavzular: {json.dumps(old_topics[-28:], ensure_ascii=False)}
 - Yaqinda chiqqan videolar: {json.dumps(recent, ensure_ascii=False)}
-- Mavsumni hisobga ol (bugun {datetime.date.today():%d.%m.%Y}): imtihonlar, ta'til, bayramlar.
+- Mavsumni hisobga ol (bugun {datetime.date.today():%d.%m.%Y}): bayramlar, ta'til, sohaga xos mavsum.
 - Har bir ssenariy 30-60 soniyalik, suratga olishga tayyor bo'lsin.
 
 JSON sxemasi:
-{SCHEMA}"""
+{schema(brand)}"""
     plan = ai.ask_json(prompt, brand)
     iso = days[0].isocalendar()
     name = f"reja-{iso[0]}-W{iso[1]:02d}"
@@ -80,13 +84,13 @@ JSON sxemasi:
 
 
 def one_script(mavzu, tur="MINI-DARS", uzunlik=45, brand=None):
-    prompt = f"""Sen o'quv markazining ssenariy muallifisan.
+    prompt = f"""Sen {brandctx.biznes(brand)} uchun ishlaydigan ssenariy muallifisan.
 {brandctx.context(brand)}
 
 {RULES}
 
 Bitta video ssenariy yoz. Mavzu: {mavzu}. Tur: {tur}. Uzunligi: {uzunlik} soniya.
-JSON sxemasi (bitta kun obyekti): {SCHEMA.split('"kunlar": [')[1].rsplit(']', 1)[0].strip()}"""
+JSON sxemasi (bitta kun obyekti): {schema(brand).split('"kunlar": [')[1].rsplit(']', 1)[0].strip()}"""
     return ai.ask_json(prompt, brand)
 
 

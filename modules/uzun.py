@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from core import ai, config, notify  # noqa: E402
+from core import ai, config, notify, xarajat  # noqa: E402
 from core import brand as brandctx  # noqa: E402
 from modules.video import uzmatn  # noqa: E402
 
@@ -79,7 +79,7 @@ def transcribe(video, lang, work):
     wav = work / "audio.wav"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(video), "-ar", "16000", "-ac", "1", str(wav)], check=True)
     base = work / "whisper"
-    extra = ["--prompt", uzmatn.PROMPT] if lang == "uz" else []
+    extra = ["--prompt", uzmatn.joriy()] if lang == "uz" else []
     subprocess.run(["whisper-cli", "-m", MODEL, "-f", str(wav), "-l", lang, "-ml", "1", "-sow", "-oj", "-of", str(base)] + extra,
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     words = []
@@ -188,7 +188,7 @@ TRANSKRIPT:
 JSON:
 {{
   "sarlavha": "YouTube sarlavhasi, 70 belgigacha, videoning asosiy va'dasi, clickbait emas",
-  "tavsif": "3-5 qatorli tavsif (bob ro'yxatisiz), oxirida bepul sinov darsga taklif va telefon {telefon}",
+  "tavsif": "3-5 qatorli tavsif (bob ro'yxatisiz), oxirida chaqiriq ({cta}) va telefon {telefon}",
   "boblar": [{{"vaqt": 0, "nom": "Kirish"}}, {{"vaqt": 95, "nom": "..."}}],
   "teglar": ["10-15 ta teg, # belgisiz"],
   "muqova": {{"qator1": "2-3 SO'Z", "qator2": "2-4 SO'Z", "kadr_vaqti": 42}},
@@ -212,7 +212,8 @@ QOIDALAR:
 def plan(words, dur, brand=None):
     cfg = config.load(brand)
     tr = "\n".join(f"[{ln[0]['start']:.0f}] " + " ".join(w["text"] for w in ln) for ln in lines_of(words))
-    p = ai.ask_json(PROMPT.format(brend=brandctx.context(brand), dur=dur, transcript=tr[:120000], telefon=cfg.get("telefon", "")), brand)
+    p = ai.ask_json(PROMPT.format(brend=brandctx.context(brand), dur=dur, transcript=tr[:120000], telefon=cfg.get("telefon", ""),
+                                    cta=cfg["cta"]["asosiy"]), brand)
     starts = [w["start"] for w in words]
     ends = [w["end"] for w in words]
     shorts = []
@@ -234,7 +235,17 @@ def plan(words, dur, brand=None):
 
 
 # ---------------------------------------------------------------- 4. muqova (1280x720)
-def thumbnail(video, at, l1, l2, out, work, log):
+def _wordmark(nom):
+    """«SIYOH <b>POLIGRAFIYA</b>»: birinchi so'z oq, qolgani brend rangida."""
+    import html as _h
+    ws = (nom or "").upper().split()
+    if len(ws) < 2:
+        return f"<b>{_h.escape(ws[0] if ws else '')}</b>"
+    return f"{_h.escape(ws[0])} <b>{_h.escape(' '.join(ws[1:]))}</b>"
+
+
+def thumbnail(video, at, l1, l2, out, work, log, color=None, nom="Shanghai School"):
+    RED = color or globals()["RED"]
     proj = work / "muqova"
     (proj / "assets").mkdir(parents=True, exist_ok=True)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{at:.2f}", "-i", str(video), "-frames:v", "1", "-q:v", "2",
@@ -260,7 +271,7 @@ def thumbnail(video, at, l1, l2, out, work, log):
 <body><div id="root" data-composition-id="main" data-start="0" data-duration="1" data-width="1280" data-height="720" data-no-timeline>
   <img id="img" src="assets/kadr.jpg" alt="" />
   <div id="shade"></div>
-  <div id="tag">SHANGHAI <b>SCHOOL</b></div>
+  <div id="tag">{_wordmark(nom)}</div>
   <div id="txt"><div class="l" id="l1">{esc((l1 or "").upper())}</div><div class="l" id="l2">{esc((l2 or "").upper())}</div></div>
 </div></body></html>
 ''')
@@ -379,12 +390,14 @@ def brand_clips(vdir, cfg, log=print):
 
 
 # ---------------------------------------------------------------- jarayon
+@xarajat.video_ishi
 def process(name, clips, cfg, vdir, brand=None, log=print):
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     work = vdir / "ish" / f"uzun-{name}-{stamp}"
     work.mkdir(parents=True, exist_ok=True)
     t0 = datetime.datetime.now()
     log(f"=== UZUN {name}: {len(clips)} ta klip ===")
+    os.environ["MA_WHISPER_PROMPT"] = uzmatn.prompt_for(cfg)
     joined = join_169(clips, work, log)
     _, _, raw_dur, _ = _probe(joined)
     log(f"1/5 ulandi: {raw_dur / 60:.1f} daqiqa")
@@ -420,7 +433,7 @@ def process(name, clips, cfg, vdir, brand=None, log=print):
         p = {"sarlavha": name, "tavsif": "", "boblar": [{"vaqt": 0, "nom": "Kirish"}], "teglar": [], "muqova": {}, "shorts": []}
     m = p.get("muqova") or {}
     thumbnail(video, min(float(m.get("kadr_vaqti", dur * 0.3)), dur - 1), m.get("qator1", ""), m.get("qator2", p["sarlavha"][:30]),
-              out / "muqova.jpg", work, log)
+              out / "muqova.jpg", work, log, (cfg.get("vizual") or {}).get("asosiy"), cfg.get("brend_nomi") or name)
     log("4/5 muqova tayyor")
     chapters = "\n".join(f"{ts(c['vaqt'])} {c['nom']}" for c in p["boblar"]) if len(p["boblar"]) >= 3 else ""
     desc = (p.get("tavsif", "") + ("\n\n" + chapters if chapters else "")).strip()

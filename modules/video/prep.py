@@ -34,7 +34,7 @@ import uzmatn  # noqa: E402
 
 
 def transcribe(wav, lang, out_base):
-    extra = ["--prompt", uzmatn.PROMPT] if lang == "uz" else []
+    extra = ["--prompt", uzmatn.joriy()] if lang == "uz" else []
     run(["whisper-cli", "-m", MODEL, "-f", wav, "-l", lang, "-ml", "1", "-sow", "-oj", "-of", out_base] + extra)
     d = json.load(open(out_base + ".json"))
     words = []

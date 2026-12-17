@@ -14,7 +14,7 @@ Bosqichlar:
 import datetime, glob, json, os, random, re, shutil, subprocess, sys, time, traceback
 from pathlib import Path
 
-from core import ai, brand as brandctx, config, notify
+from core import ai, brand as brandctx, config, notify, xarajat
 from modules import broll
 from modules.video import uzmatn
 
@@ -92,20 +92,24 @@ def find_jobs(kirish, now_mode):
 
 
 # ---------------------------------------------------------------- 1: join
-def join_clips(clips, work):
-    norm = os.path.join(work, "norm"); os.makedirs(norm, exist_ok=True)
+def normalize_clip(c, out):
+    """Klipni 1080x1920 30fps, stereo 48k ga keltiradi (ovozsiz klipga jim ovoz yo'lagi qo'shiladi)."""
     vf = "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,format=yuv420p,setsar=1"
     af = "highpass=f=80,afftdn=nf=-25,aresample=48000"
+    if has_audio(c):
+        cmd = ["ffmpeg", "-y", "-i", c, "-vf", vf, "-af", af, "-ac", "2"]
+    else:
+        cmd = ["ffmpeg", "-y", "-i", c, "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+               "-map", "0:v", "-map", "1:a", "-shortest", "-vf", vf]
+    run(cmd + ["-c:v", "libx264", "-crf", "17", "-preset", "veryfast", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", out])
+    return out
+
+
+def join_clips(clips, work):
+    norm = os.path.join(work, "norm"); os.makedirs(norm, exist_ok=True)
     parts = []
     for k, c in enumerate(clips):
-        out = os.path.join(norm, f"{k:03d}.mp4")
-        if has_audio(c):
-            cmd = ["ffmpeg", "-y", "-i", c, "-vf", vf, "-af", af, "-ac", "2"]
-        else:
-            cmd = ["ffmpeg", "-y", "-i", c, "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
-                   "-map", "0:v", "-map", "1:a", "-shortest", "-vf", vf]
-        run(cmd + ["-c:v", "libx264", "-crf", "17", "-preset", "veryfast", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", out])
-        parts.append(out)
+        parts.append(normalize_clip(c, os.path.join(norm, f"{k:03d}.mp4")))
         log(f"  klip {k + 1}/{len(clips)}: {os.path.basename(c)} ({dur_of(c):.1f} s)")
     lst = os.path.join(work, "concat.txt")
     with open(lst, "w") as f:
@@ -269,6 +273,7 @@ def add_brand(proj, plan, cfg, vdir, cta, music_file):
         if src.exists():
             shutil.copy(src, os.path.join(brand, fn)); outro["avatar"] = f"assets/brand/{fn}"; break
     plan["outro"] = outro
+    plan["vizual"] = cfg.get("vizual") or {}
     if (vdir / "brend" / "logo.png").exists():
         shutil.copy(vdir / "brend" / "logo.png", os.path.join(brand, "logo.png")); plan["logo"] = "assets/brand/logo.png"
     if music_file:
@@ -307,6 +312,7 @@ def write_srt(phrases, words, path):
 
 
 # ---------------------------------------------------------------- one job
+@xarajat.video_ishi
 def process(name, clips, cfg, vdir, brand=None, redo=None):
     global LOG
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
@@ -316,6 +322,7 @@ def process(name, clips, cfg, vdir, brand=None, redo=None):
     t0 = time.time()
     reels = os.path.join(work, "reels")
     z = cfg["zavod"]
+    os.environ["MA_WHISPER_PROMPT"] = uzmatn.prompt_for(cfg)   # prep.py (alohida jarayon) shuni oladi
 
     if not redo:
         log(f"=== {name}: {len(clips)} ta klip ===")
@@ -373,8 +380,8 @@ def process(name, clips, cfg, vdir, brand=None, redo=None):
             plan["broll"] = broll.place(rp.get("broll") or [], words, D, hook["dur"] if hook else 0.0, reels, vdir, brand, log)
         except Exception as e:  # noqa: BLE001
             log(f"  b-roll o'tkazib yuborildi: {str(e)[:200]}")
-    tracks = sorted(str(f) for f in (vdir / "musiqa").glob("*") if f.suffix.lower() in (".mp3", ".wav", ".m4a"))
-    music = random.choice(tracks) if tracks else None
+    from modules import musiqa
+    music = musiqa.tanla(vdir, z.get("musiqa_kayfiyat") or "energik")
     add_brand(reels, plan, cfg, vdir, z.get("reels_cta", "Obuna bo'lish"), music)
     json.dump(plan, open(os.path.join(reels, "plan.json"), "w"), ensure_ascii=False, indent=1)
 
@@ -420,7 +427,7 @@ def process(name, clips, cfg, vdir, brand=None, redo=None):
         ah = rk.get("hook") if isinstance(rk.get("hook"), dict) else hook
         if ah:
             ah["dur"] = float(ah.get("dur", 2.4)); ad_plan["hook"] = ah
-        add_brand(ad, ad_plan, cfg, vdir, z.get("reklama_cta", "Bepul sinov darsga yoziling"), music)
+        add_brand(ad, ad_plan, cfg, vdir, z.get("reklama_cta") or cfg["cta"]["asosiy"], music)
         ad_plan["outro"]["username"] = cfg.get("telefon") or cfg.get("username", "")
         json.dump(ad_plan, open(os.path.join(ad, "plan.json"), "w"), ensure_ascii=False, indent=1)
         add = render(ad, str(out_dir / "reklama.mp4"))
@@ -484,6 +491,9 @@ def main():
     try:
         while True:
             jobs = [(j, "reels") for j in find_jobs(str(vdir / "kirish"), "--hozir" in sys.argv)]
+            if not jobs:  # Shorts Studio: aralash kliplar + diktor + musiqa
+                (vdir / "kirish-studio").mkdir(exist_ok=True)
+                jobs = [(j, "studio") for j in find_jobs(str(vdir / "kirish-studio"), "--hozir" in sys.argv)]
             if not jobs:  # oddiy Reels navbati bo'sh bo'lsa, uzun videolar
                 jobs = [(j, "uzun") for j in find_jobs(str(vdir / "kirish-uzun"), "--hozir" in sys.argv)]
             if not jobs:
@@ -497,6 +507,11 @@ def main():
                     LOG = str(vdir / "ish" / f"uzun-{name}.log")
                     from modules import uzun
                     uzun.process(name, clips_in(kept), cfg, vdir, brand, log=log)
+                elif kind == "studio":
+                    from modules import studio
+                    mz = os.path.join(kept, "mavzu.txt")
+                    studio.process(name, clips_in(kept), cfg, vdir, brand,
+                                   mavzu=open(mz).read().strip() if os.path.exists(mz) else "")
                 else:
                     process(name, clips_in(kept), cfg, vdir, brand)
             except Exception:  # noqa: BLE001

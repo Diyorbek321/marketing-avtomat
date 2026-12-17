@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from core import config  # noqa: E402
+from core import config, xarajat  # noqa: E402
 
 API = "https://api.elevenlabs.io"
 _cache = {}
@@ -98,6 +98,8 @@ def gapir(matn, voice_id=None, brand=None, model=None, til=None):
             "oxiri": al.get("character_end_times_seconds", [])}
     json.dump(info, open(meta, "w"), ensure_ascii=False)
     config.update_state(lambda s: s.__setitem__("ovoz_sarflangan", s.get("ovoz_sarflangan", 0) + len(matn)), brand)
+    narx = float((config.load(brand).get("narxlar") or {}).get("elevenlabs_1k_belgi_usd", xarajat.ELEVENLABS_USD_1K_BELGI))
+    xarajat.yoz(brand, "elevenlabs", len(matn) / 1000 * narx, model=model, birlik="belgi", miqdor=len(matn))
     return mp3, info
 
 
