@@ -57,7 +57,13 @@ def _relay(path, brand=None, fields=None, files=None, method="POST", timeout=60)
     req = urllib.request.Request(url, data=data, headers=hdr, method=method)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.load(r)
+            d = json.load(r)
+        # Eduly server javoblarni {"success", "data", "error"} qobig'iga o'raydi
+        if isinstance(d, dict) and "success" in d and "data" in d:
+            if not d.get("success"):
+                raise TgError(f"Relay: {d.get('error') or 'server xatosi'}")
+            d = d["data"]
+        return d
     except urllib.error.HTTPError as e:
         if e.code == 404:
             raise TgError("Relay: server javob bermadi (404) — kalit noto'g'ri yoki serverda MARKETING_RELAY_SECRET o'rnatilmagan")

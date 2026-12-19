@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 
 from core import ai, config, notify, sohalar, xarajat  # noqa: E402
 from modules import avtovideo, davinci, eduly, ovoz, tahrir, tasdiq, telegram_kanal, zaxira, kontent, meta, youtube  # noqa: E402
-from modules import instagram, musiqa, sifat, tahlil, tg_bot  # noqa: E402
+from modules import instagram, musiqa, oquvchi, sifat, tahlil, tg_bot  # noqa: E402
 import scheduler  # noqa: E402
 
 PORT = int(os.environ.get("MA_PORT", "8787"))
@@ -268,6 +268,8 @@ class H(BaseHTTPRequestHandler):
                                    "audit": tail(audit, 60)})
             if p == "/api/avtovideo":
                 return self._json(avtovideo.candidates(brand))
+            if p == "/api/oquvchi":
+                return self._json({"royxat": oquvchi.royxat(brand)})
             if p == "/api/qollanma":
                 return self._file(ROOT / "QOLLANMA.md")
             if p == "/oauth/youtube":
@@ -314,7 +316,7 @@ class H(BaseHTTPRequestHandler):
         vdir = config.video_dir(config.load(brand))
         folder = re.sub(r"[^A-Za-z0-9_\-]+", "-", (q.get("papka") or ["video"])[0]).strip("-") or "video"
         fname = Path((q.get("fayl") or ["klip.mp4"])[0]).name
-        sub = {"uzun": "kirish-uzun", "studio": "kirish-studio"}.get((q.get("tur") or [""])[0], "kirish")
+        sub = {"uzun": "kirish-uzun", "studio": "kirish-studio", "oquvchi": "kirish-oquvchi"}.get((q.get("tur") or [""])[0], "kirish")
         dest = vdir / sub / folder
         dest.mkdir(parents=True, exist_ok=True)
         part = dest / (fname + ".part")
@@ -437,6 +439,25 @@ class H(BaseHTTPRequestHandler):
                 import mcp_server
                 mcp_server.revoke_token(b["id"], brand)
                 return self._json({"ok": True})
+            if p.startswith("/api/oquvchi/"):
+                papka = re.sub(r"[^A-Za-z0-9_\-]+", "-", str(b.get("papka") or "")).strip("-")
+                if not papka:
+                    return self._json({"xato": "Papka nomi yo'q"}, 400)
+                try:
+                    if p == "/api/oquvchi/boshlash":
+                        oquvchi.boshlash(papka, b.get("malumot") or {}, brand)
+                        return self._json(run_task(oquvchi.tayyorla, papka, brand=brand))
+                    if p == "/api/oquvchi/qayta":
+                        return self._json(run_task(oquvchi.tayyorla, papka, brand=brand))
+                    if p == "/api/oquvchi/saqla":
+                        oquvchi.reja_saqla(papka, b.get("reja") or {}, brand)
+                        return self._json({"ok": True})
+                    if p == "/api/oquvchi/yasash":
+                        if b.get("reja"):
+                            oquvchi.reja_saqla(papka, b["reja"], brand)
+                        return self._json(run_task(oquvchi.yasash, papka, brand=brand))
+                except (oquvchi.OquvchiError, OSError, KeyError) as e:
+                    return self._json({"xato": str(e)}, 400)
             if p == "/api/avtovideo/yasash":
                 return self._json(run_task(avtovideo.make, b["kalit"], brand=brand, ovoz_id=b.get("ovoz") or None))
             if p == "/api/bot/ulash":

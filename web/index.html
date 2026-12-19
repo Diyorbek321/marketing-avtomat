@@ -141,6 +141,7 @@ nav::-webkit-scrollbar-thumb{background:#2a2d34;border-color:#111}
   <a href="#bosh" data-p="bosh"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Bosh sahifa</a>
   <a href="#zavod" data-p="zavod"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>Video zavod</a>
   <a href="#avtovideo" data-p="avtovideo"><svg viewBox="0 0 24 24"><path d="M11 3.5 12.9 8 17.5 10 12.9 12 11 16.5 9.1 12 4.5 10 9.1 8z"/><path d="M18.5 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg>Avto-video</a>
+  <a href="#oquvchi" data-p="oquvchi"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/><path d="M22 9v6"/></svg>O'quvchi loyihasi</a>
   <a href="#musiqa" data-p="musiqa"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Musiqa</a>
   <div class="grp">Tarqatish</div>
   <a href="#youtube" data-p="youtube"><svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10.2 9.4 4.4 2.6-4.4 2.6z"/></svg>YouTube</a>
@@ -363,6 +364,54 @@ async kontent() {
     <div class="row" style="margin-top:12px"><button class="pri" onclick="oneScript()">Ssenariy yozish</button><span id="sres" class="hint"></span></div><div id="sout"></div></div>
   ${html || `<div class="card sec empty">Hali reja yo'q. "Yangi haftalik reja" tugmasini bosing (1-3 daqiqa).</div>`}`;
 },
+async oquvchi() {
+  const R = (await api("/api/oquvchi")).royxat;
+  const bos = {navbatda: ["warn", "navbatda"], tayyorlanmoqda: ["warn", "tayyorlanmoqda"], tekshirish: ["warn", "tekshirish kutmoqda"],
+               yasalmoqda: ["warn", "video yasalmoqda"], tayyor: ["ok", "tayyor"], xato: ["bad", "xato"]};
+  const loyRow = i => `<div class="card" style="padding:14px 16px;margin:10px 0;background:#faf8f3">
+    <b>Loyiha ${i + 1}</b>${i ? ' <span class="hint" style="display:inline">(ixtiyoriy)</span>' : ""}
+    <div class="grid g3"><div><label>Nomi</label><input id="ol-nom${i}" placeholder="Masalan: Shanghai School"></div>
+    <div><label>Sayt manzili</label><input id="ol-url${i}" placeholder="shanghai-edu.uz"></div>
+    <div><label>Qisqa izoh</label><input id="ol-izoh${i}" placeholder="O'quv markaz sayti"></div></div>
+    <div class="grid g3"><div><label>Logo (ixtiyoriy)</label><input type="file" id="ol-logo${i}" accept="image/*"></div>
+    <div style="grid-column:span 2"><label>O'zi olgan ekran yozuvi (ixtiyoriy, ilova bo'lsa)</label><input type="file" id="ol-rec${i}" accept="video/*"></div></div></div>`;
+  const editor = h => {
+    const r = h.reja;
+    return `<div style="margin-top:12px">
+      <p class="hint">Matnni tekshiring va kerak bo'lsa tuzating. «Tasdiqlash» bosilgandan keyin Brend Ovoz yoziladi va video yasaladi (10–20 daqiqa).</p>
+      <label>Hook (birinchi soniya, har qator alohida)</label><textarea id="or-hook-${h.papka}" style="min-height:80px">${esc(r.hook)}</textarea>
+      <label>Brend Ovoz: tanishtiruv</label><textarea id="or-intro-${h.papka}" style="min-height:60px">${esc(r.intro_vo)}</textarea>
+      ${r.loyihalar.map((l, i) => `<label>Brend Ovoz: ${esc((r.malumot.loyihalar[i] || {}).nom || "loyiha " + (i + 1))}</label>
+        <textarea id="or-lo${i}-${h.papka}" style="min-height:60px">${esc(l.vo)}</textarea>
+        <div class="grid g3"><div><label>Sarlavha osti</label><input id="or-los${i}-${h.papka}" value="${esc(l.sarlavha_osti)}"></div>
+        <div style="grid-column:span 2"><label>Yorliqlar (vergul bilan)</label><input id="or-loc${i}-${h.papka}" value="${esc((l.chiplar || []).join(", "))}"></div></div>`).join("")}
+      <label>Brend Ovoz: tilak</label><textarea id="or-til-${h.papka}" style="min-height:50px">${esc(r.outro_tilak)}</textarea>
+      <label>Brend Ovoz: chaqiriq</label><textarea id="or-cta-${h.papka}" style="min-height:60px">${esc(r.outro_chaqiriq)}</textarea>
+      <label>Subtitr (har qator bitta ekran; qatorlar sonini o'zgartirmang, <b>…</b> = sariq so'z)</label>
+      <textarea id="or-sub-${h.papka}" style="min-height:220px;font-family:ui-monospace,monospace;font-size:14px">${esc(r.subtitr.map(x => x.matn).join("\n"))}</textarea>
+      <div class="row" style="margin-top:12px"><button class="pri" onclick="oqYasash('${h.papka}', this, ${r.subtitr.length}, ${r.loyihalar.length})">✅ Tasdiqlash va video yasash</button>
+      <button onclick="oqQayta('${h.papka}', this)">🔄 AI qayta yozsin</button></div></div>`;
+  };
+  return `<h1>O'quvchi loyihasi</h1><p class="sub">O'quvchining kameraga gapirgan videosi va loyihalari → tayyor Reels: kadr to'xtab tanishtiruv kartasi, Brend Ovoz, loyihalar sayti telefonda, subtitr, musiqa va ${esc(H.brend)} chaqirig'i. Tayyor video <a href="#zavod">Video zavod</a>ga tushadi.</p>
+  <div class="card sec"><h2>Yangi o'quvchi</h2>
+    <p class="hint">Video: telefon tik holda, o'quvchi 20–60 soniya gapiradi: nima qildi, qaysi loyihalar, maqsadi. Ism va yoshini aytishi shart emas, karta o'zi tanishtiradi.</p>
+    <div class="grid g3"><div><label>Ismi</label><input id="o-ism" placeholder="Diyorbek"></div>
+    <div><label>Yoshi</label><input id="o-yosh" type="number" placeholder="21"></div>
+    <div><label>Necha oydan beri o'qiydi</label><input id="o-oy" type="number" placeholder="5"></div></div>
+    <div class="grid g3"><div><label>Kursi</label><input id="o-kurs" placeholder="Dasturlash"></div>
+    <div style="grid-column:span 2"><label>O'quvchi videosi</label><input type="file" id="o-video" accept="video/*"></div></div>
+    ${[0, 1, 2].map(loyRow).join("")}
+    <div class="row" style="margin-top:12px"><button class="pri" onclick="oqBoshlash(this)">🎬 Boshlash</button><span id="o-upl" class="hint" style="margin:0"></span></div>
+  </div>
+  ${R.length ? `<div class="card sec"><h2>Ishlar</h2>${R.map(h => `<div style="border-top:1px solid #eee6d6;padding:14px 0">
+    <div class="row between"><div><b>${esc(h.ism || h.papka)}</b> <span class="hint" style="display:inline">${esc((h.yangilandi || "").replace("T", " "))}</span></div>
+    <span class="pill ${(bos[h.bosqich] || ["", h.bosqich])[0]}"><span class="dot"></span>${(bos[h.bosqich] || ["", h.bosqich])[1]}</span></div>
+    ${h.bosqich === "xato" ? `<p class="hint" style="color:#a8352b">${esc(h.xato)}</p><button class="sm" onclick="oqQayta('${h.papka}', this)">Qayta urinish</button>` : ""}
+    ${h.bosqich === "tayyor" ? `<div class="row" style="margin-top:8px"><span class="hint" style="margin:0">${h.soniya} s</span><a href="#zavod">Video zavodda ko'rish →</a></div>` : ""}
+    ${h.bosqich === "tekshirish" && h.reja ? editor(h) : ""}
+  </div>`).join("")}</div>` : ""}`;
+},
+
 async avtovideo() {
   const A = await api("/api/avtovideo");
   const z = S.sozlamalar.avtovideo;
@@ -606,7 +655,8 @@ window.addEventListener("hashchange", render);
 setInterval(() => {
   const p = location.hash.slice(1) || "bosh";
   const busy = uploading || document.querySelector(".modal") || [...document.querySelectorAll("video")].some(v => !v.paused);
-  if ((p === "bosh" || p === "zavod") && !busy) render();
+  const typing = p === "oquvchi" && (document.activeElement?.matches("input,textarea") || [...document.querySelectorAll("#main input[type=file]")].some(i => i.files.length) || document.querySelector("[id^=or-hook]"));
+  if ((p === "bosh" || p === "zavod" || p === "oquvchi") && !busy && !typing) render();
 }, 15000);
 
 let uploading = false;
@@ -796,6 +846,46 @@ async function musiqaQosh(k, inp) {
 }
 async function musiqaOchir(k, f) { if (!await ask("Trekni o'chirish", `${esc(f)} kutubxonadan o'chiriladi.`, "O'chirish")) return; await api("/api/musiqa/ochir", {kayfiyat: k, fayl: f}); render(); }
 async function tgTest() { await saveSettings(true); try { const r = await api("/api/telegram/test", {}); toast(r.ok ? "✅ Xabar yuborildi" : "Yuborilmadi", !r.ok); } catch (e) { toast(e.message, true); } }
+async function oqUpload(papka, file, name) {
+  const r = await fetch(`/api/yuklash?papka=${encodeURIComponent(papka)}&fayl=${encodeURIComponent(name)}&tur=oquvchi`, {method: "PUT", body: file});
+  if (!r.ok) throw new Error((await r.json()).xato || "Yuklab bo'lmadi");
+}
+async function oqBoshlash(btn) {
+  const v = $("#o-video").files[0], ism = $("#o-ism").value.trim();
+  if (!ism) return toast("Ismini kiriting", true);
+  if (!v) return toast("O'quvchi videosini tanlang", true);
+  const papka = (ism.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + new Date().toISOString().slice(5, 16).replace(/[-:T]/g, "")).replace(/^-+/, "");
+  const loy = [0, 1, 2].map(i => ({nom: $("#ol-nom" + i).value.trim(), url: $("#ol-url" + i).value.trim(), izoh: $("#ol-izoh" + i).value.trim()})).filter(x => x.nom);
+  btn.disabled = true; uploading = true;
+  try {
+    $("#o-upl").textContent = `Video yuklanmoqda (${(v.size / 1e6).toFixed(0)} MB)…`;
+    await oqUpload(papka, v, "video" + (v.name.match(/\.[^.]+$/) || [".mp4"])[0].toLowerCase());
+    let k = 0;
+    for (const i of [0, 1, 2]) {
+      if (!$("#ol-nom" + i).value.trim()) continue;
+      const lg = $("#ol-logo" + i).files[0], rc = $("#ol-rec" + i).files[0];
+      if (lg) await oqUpload(papka, lg, `logo-${k}` + (lg.name.match(/\.[^.]+$/) || [".png"])[0].toLowerCase());
+      if (rc) { $("#o-upl").textContent = "Ekran yozuvi yuklanmoqda…"; await oqUpload(papka, rc, `loyiha-${k}` + (rc.name.match(/\.[^.]+$/) || [".mp4"])[0].toLowerCase()); }
+      k++;
+    }
+    await api("/api/oquvchi/boshlash", {papka, malumot: {ism, yosh: $("#o-yosh").value, oy: $("#o-oy").value, kurs: $("#o-kurs").value.trim(), loyihalar: loy}});
+    toast("✅ Boshlandi. 3–6 daqiqada matn tekshirishga tayyor bo'ladi (Telegram'ga ham xabar keladi).");
+  } catch (e) { toast(e.message, true); }
+  uploading = false; btn.disabled = false; render();
+}
+async function oqQayta(papka, btn) { btn.disabled = true; try { await api("/api/oquvchi/qayta", {papka}); toast("AI qayta tayyorlamoqda…"); } catch (e) { toast(e.message, true); } setTimeout(render, 1500); }
+async function oqYasash(papka, btn, nSub, nLo) {
+  const g = id => $(`#${id}-${papka}`);
+  const subs = g("or-sub").value.split("\n").map(x => x.trim()).filter(Boolean);
+  if (subs.length !== nSub) return toast(`Subtitr qatorlari ${nSub} ta bo'lishi kerak (hozir ${subs.length})`, true);
+  const reja = {hook: g("or-hook").value, intro_vo: g("or-intro").value, outro_tilak: g("or-til").value, outro_chaqiriq: g("or-cta").value,
+    subtitr_matnlar: subs, loyihalar: [...Array(nLo).keys()].map(i => ({vo: g(`or-lo${i}`).value, sarlavha_osti: g(`or-los${i}`).value,
+    chiplar: g(`or-loc${i}`).value.split(",").map(x => x.trim()).filter(Boolean)}))};
+  btn.disabled = true;
+  try { await api("/api/oquvchi/yasash", {papka, reja}); toast("🎬 Video yasalmoqda (10–20 daqiqa). Tayyor bo'lganda Telegram'ga xabar keladi."); }
+  catch (e) { toast(e.message, true); btn.disabled = false; }
+  setTimeout(render, 1500);
+}
 async function avMake(kalit, btn) {
   btn.disabled = true; btn.textContent = "Yasalmoqda…";
   try { const r = await api("/api/avtovideo/yasash", {kalit, ovoz: $("#avovoz").value}); const d = await waitTask(r.vazifa, m => btn.textContent = m.slice(0, 34));
