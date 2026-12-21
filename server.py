@@ -81,7 +81,8 @@ def overview(brand=None):
             "ai": cfg["ai"]["rejim"], "ai_tayyor": cfg["ai"]["rejim"] == "claude_cli" or mask(sec.get("anthropic_api_key")),
             "youtube": mask(sec.get("youtube_refresh_token")), "youtube_client": mask(sec.get("youtube_client_json")),
             "meta": mask(sec.get("meta_token")) and bool(cfg["meta"].get("ad_account_id")),
-            "telegram": mask(sec.get("telegram_bot_token")) and cfg["telegram"].get("yoqilgan"),
+            "telegram": bool(sec.get("relay_secret") and cfg["eduly"].get("api_url"))   # relay: Eduly «Shanghai Assistant» bot
+                        or bool(mask(sec.get("telegram_bot_token")) and cfg["telegram"].get("yoqilgan")),
             "telegram_kanal": mask(sec.get("telegram_bot_token")) and bool(cfg["telegram"].get("kanal")),
             "eduly": mask(sec.get("eduly_token")),
             "ai_office": bool(cfg["ai_office"].get("yoqilgan")) and bool(sec.get("mcp_tokens")),

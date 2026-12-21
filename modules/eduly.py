@@ -21,7 +21,13 @@ def _get(path, params=None, brand=None):
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {tok}", "Accept": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
-            return json.load(r)
+            d = json.load(r)
+        # Eduly javoblarni {"success", "data", "error"} qobig'iga o'raydi
+        if isinstance(d, dict) and "success" in d and "data" in d:
+            if not d.get("success"):
+                raise EdulyError(f"Eduly xatosi: {d.get('error') or 'server xatosi'}")
+            d = d["data"]
+        return d
     except urllib.error.HTTPError as e:
         raise EdulyError(f"Eduly xatosi {e.code}: {e.read().decode(errors='replace')[:300]}")
     except urllib.error.URLError as e:
